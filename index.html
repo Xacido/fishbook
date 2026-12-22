@@ -8,12 +8,12 @@
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scrollbar-width:none}
+html{scrollbar-width:none;scroll-snap-type:y proximity}
 ::-webkit-scrollbar{display:none}
 body{background:#f3e9d2;font-family:'Ma Shan Zheng',serif;overflow-x:hidden}
-#stage{position:fixed;inset:0;overflow:hidden}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.chapter{position:relative;height:150vh;height:150svh}
+#stage{position:fixed;inset:0;overflow:hidden;background:#f3e9d2}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.chapter{position:relative;height:170vh;height:170svh;scroll-snap-align:start}
 .caption{position:fixed;left:6vw;top:8vh;top:8svh;z-index:2;pointer-events:none;opacity:0;transition:opacity .45s;color:#5b4632}
 .caption.on{opacity:1}
 .caption h1{font-family:'ZCOOL KuaiLe',sans-serif;font-size:clamp(34px,6vw,72px);font-weight:400;transform:rotate(-2deg);text-shadow:0 2px 0 rgba(255,255,255,.35)}
@@ -28,7 +28,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng',serif;overflow-x:hidden}
 #dots button{width:11px;height:11px;border-radius:50%;border:2px solid #5b4632;background:transparent;cursor:pointer;padding:0}
 #dots button.on{background:#e08a3c}
 @media (max-aspect-ratio:3/4){
- .chapter{height:120svh}
+ .chapter{height:150svh}
  .caption{left:7vw;top:calc(6svh + env(safe-area-inset-top))}
  .caption h1{font-size:clamp(36px,11vw,54px)}
  .caption p{font-size:clamp(19px,5.6vw,26px)}
@@ -41,16 +41,15 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng',serif;overflow-x:hidden}
 </head>
 <body>
 <div id="loading"><div>图图正在醒来…</div><div id="bar"><i></i></div></div>
-<div id="stage"><canvas id="cv"></canvas></div>
+<div id="stage"><video id="vid" muted playsinline preload="auto" disablepictureinpicture></video></div>
 <div id="caps"></div>
 <div id="hint">向下滚，陪我玩 ↓</div>
 <div id="dots"></div>
 <div id="scroll"></div>
 <script>
-const TOTAL=144, PER=12, SHEETS=12;
 const portrait=matchMedia('(max-aspect-ratio: 3/4)').matches;
-const DIR=portrait?'sheets-m':'sheets';
-const FW=portrait?540:1280, FH=portrait?540:720;
+// 每章的定帧时刻（秒）：停在这一帧，滚动时在定帧之间过渡
+const HOLDS=[0.1,2.3,4.7,7.5,9.7,11.85];
 const chapters=[
  {t:'大家好，我是图图',s:'一只爱晒太阳的三花猫'},
  {t:'先伸个懒腰',s:'睡醒啦，活动活动'},
@@ -59,8 +58,8 @@ const chapters=[
  {t:'轻轻碰一下',s:'明天再见哦',low:true},
  {t:'回垫子睡觉啦',s:'晚安，做个好梦'}
 ];
-const capsEl=document.getElementById('caps'), dotsEl=document.getElementById('dots'), scrollEl=document.getElementById('scroll');
-const chapH=portrait?1.2:1.5;
+const capsEl=document.getElementById('caps'),dotsEl=document.getElementById('dots'),scrollEl=document.getElementById('scroll'),hintEl=document.getElementById('hint');
+const chapH=portrait?1.5:1.7;
 chapters.forEach((c,i)=>{
  const d=document.createElement('div');d.className='caption'+(c.low?' low':'');
  d.innerHTML='<h1>'+c.t+'</h1><p>'+c.s+'</p>';capsEl.appendChild(d);
@@ -68,65 +67,65 @@ chapters.forEach((c,i)=>{
  b.onclick=()=>window.scrollTo({top:i*innerHeight*chapH,behavior:'smooth'});dotsEl.appendChild(b);
  const s=document.createElement('section');s.className='chapter';scrollEl.appendChild(s);
 });
-const capEls=[...capsEl.children], dotEls=[...dotsEl.children], hintEl=document.getElementById('hint');
+const capEls=[...capsEl.children],dotEls=[...dotsEl.children];
 if(portrait)hintEl.textContent='向上滑，陪我玩 ↑';
-let lastDrawn=-1;
-const sheets=new Array(SHEETS).fill(null);let loaded=0,loadingDone=false;
-const bar=document.querySelector('#bar i'), loading=document.getElementById('loading');
-function loadSheet(i,retry){
- const img=new Image();img.decoding='async';
- img.onload=()=>{sheets[i]=img;loaded++;bar.style.width=(loaded/SHEETS*100)+'%';lastDrawn=-1;
-   if(loaded>=1&&!loadingDone){loadingDone=true;loading.style.opacity=0;setTimeout(()=>loading.remove(),700);}};
- img.onerror=()=>{if((retry||0)<3)setTimeout(()=>loadSheet(i,(retry||0)+1),800);};
- img.src=DIR+'/sheet-'+i+'.webp?v=2';
+const vid=document.getElementById('vid');
+vid.src=portrait?'tutu-m.mp4':'tutu.mp4';
+const bar=document.querySelector('#bar i'),loading=document.getElementById('loading');
+let ready=false;
+function onReady(){if(ready)return;ready=true;bar.style.width='100%';
+ loading.style.opacity=0;setTimeout(()=>loading.remove(),700);seekTo(curT,true);}
+vid.addEventListener('loadeddata',onReady);
+vid.addEventListener('canplay',onReady);
+vid.addEventListener('progress',()=>{
+ if(vid.duration&&vid.buffered.length){
+  const end=vid.buffered.end(vid.buffered.length-1);
+  bar.style.width=Math.min(100,end/vid.duration*100)+'%';
+  if(end>=vid.duration-0.1)onReady();
+ }});
+setTimeout(onReady,6000);
+// 滚动进度 → 视频时间：每段前 45% 定帧停留，后 55% 平滑过渡到下一章定帧
+function timeFor(p){
+ const n=HOLDS.length-1;
+ const seg=Math.min(n-0.0001,Math.max(0,p*n));
+ const i=Math.floor(seg),f=seg-i;
+ if(f<0.45)return HOLDS[i];
+ const u=(f-0.45)/0.55;
+ const e=u*u*(3-2*u); // smoothstep
+ return HOLDS[i]+(HOLDS[i+1]-HOLDS[i])*e;
 }
-[0,1,11,2,3,4,5,6,7,8,9,10].forEach((v,i)=>setTimeout(()=>loadSheet(v),i*40));
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d',{alpha:false});
-let W,H,dw,dh,dx,dy;
-function resize(){
- const dpr=Math.min(devicePixelRatio||1,portrait?1.5:1.75);
- W=cv.width=Math.round(innerWidth*dpr);H=cv.height=Math.round(innerHeight*dpr);
- const scale=Math.max(W/FW,H/FH);dw=FW*scale;dh=FH*scale;dx=(W-dw)/2;dy=(H-dh)/2;
- ctx.fillStyle='#f3e9d2';ctx.fillRect(0,0,W,H);
- lastDrawn=-1;
+let curT=HOLDS[0],seeking=false,pendingT=null;
+function seekTo(t,force){
+ if(!ready&&!force)return;
+ if(Math.abs(vid.currentTime-t)<0.02&&!force)return;
+ if(seeking){pendingT=t;return;}
+ seeking=true;
+ try{vid.currentTime=t;}catch(e){seeking=false;}
 }
-let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(resize,120);});
-addEventListener('orientationchange',()=>setTimeout(()=>location.reload(),300));
-resize();
-let cur=0,lastCi=-1,lastHint=-1;
-function drawFrame(idx,alpha){
- const sh=sheets[Math.floor(idx/PER)];if(!sh)return false;
- const k=idx%PER;
- ctx.globalAlpha=alpha;
- ctx.drawImage(sh,(k%4)*FW,Math.floor(k/4)*FH,FW,FH,dx,dy,dw,dh);
- ctx.globalAlpha=1;return true;
-}
-function loop(t){
+vid.addEventListener('seeked',()=>{
+ seeking=false;
+ if(pendingT!==null){const t=pendingT;pendingT=null;seekTo(t);}
+});
+let lastCi=-1,lastHint=-1;
+function loop(){
  const max=document.documentElement.scrollHeight-innerHeight;
  const p=max>0?Math.min(1,Math.max(0,scrollY/max)):0;
- const target=p*(TOTAL-1);
- cur+=(target-cur)*0.16;
- if(Math.abs(target-cur)<0.02)cur=target;
- const idle=(p<0.01||p>0.99);
- const f=cur+(idle?Math.sin(t/900)*0.5:0);
- if(Math.abs(f-lastDrawn)>0.03){
-   const fl=Math.max(0,Math.min(TOTAL-2,Math.floor(f)));
-   const frac=Math.max(0,Math.min(1,f-fl));
-   if(drawFrame(fl,1)){
-     if(frac>0.04)drawFrame(fl+1,frac);
-     lastDrawn=f;
-   }
- }
- const ci=Math.min(chapters.length-1,Math.floor(p*chapters.length+0.15));
+ const target=timeFor(p);
+ // 跟手但带一点惯性平滑
+ curT+=(target-curT)*0.22;
+ if(Math.abs(target-curT)<0.01)curT=target;
+ seekTo(curT);
+ const ci=Math.min(chapters.length-1,Math.round(p*(chapters.length-1)));
  if(ci!==lastCi){lastCi=ci;
-   capEls.forEach((e,i)=>e.classList.toggle('on',i===ci));
-   dotEls.forEach((e,i)=>e.classList.toggle('on',i===ci));
+  capEls.forEach((e,i)=>e.classList.toggle('on',i===ci));
+  dotEls.forEach((e,i)=>e.classList.toggle('on',i===ci));
  }
  const ho=p>0.02?0:0.85;
  if(ho!==lastHint){lastHint=ho;hintEl.style.opacity=ho;}
  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+addEventListener('orientationchange',()=>setTimeout(()=>location.reload(),300));
 </script>
 </body>
 </html>
