@@ -114,9 +114,9 @@ h1{
 <div class="wrap">
  <header>
   <h1>图图动态表情包 · 无字版</h1>
-  <p class="sub">共 9 张高清动图 GIF（单张均 &lt; 1MB，可直接添加为微信表情）<br>手机微信内<strong>长按任意动图</strong> → 选择「添加到表情」或「保存到手机」</p>
+  <p class="sub">共 6 张高清动图 GIF（单张均 &lt; 1MB，可直接添加为微信表情）<br>手机微信内<strong>长按任意动图</strong> → 选择「添加到表情」或「保存到手机」</p>
   <div class="actions">
-   <a class="btn btn-primary" href="stickers/tutu-stickers-notext.zip?v=2" download="tutu-stickers-notext.zip">打包下载全部 9 张 (.zip)</a>
+   <a class="btn btn-primary" href="stickers/tutu-stickers-notext.zip?v=3" download="tutu-stickers-notext.zip">打包下载全部 6 张 (.zip)</a>
    <a class="btn btn-ghost" href="./">← 返回图图绘本</a>
   </div>
  </header>
@@ -128,19 +128,16 @@ h1{
 <script>
 (function () {
  var items = [
-  { file: '01_wake.gif',      name: '01 睡醒睁眼',     size: '846 KB' },
-  { file: '02_yawn.gif',      name: '02 伸懒腰打哈欠', size: '812 KB' },
-  { file: '03_trot.gif',      name: '03 小跑过来',     size: '487 KB' },
-  { file: '04_wave.gif',      name: '04 挥爪打招呼',   size: '790 KB' },
-  { file: '05_butterfly.gif', name: '05 扑蝴蝶',       size: '844 KB' },
-  { file: '06_belly.gif',     name: '06 翻肚皮躺平',   size: '939 KB' },
-  { file: '07_paw.gif',       name: '07 肉垫拍拍屏',   size: '716 KB' },
-  { file: '08_walkaway.gif',  name: '08 转身甩尾溜走', size: '419 KB' },
-  { file: '09_sleep.gif',     name: '09 回垫子睡觉',   size: '767 KB' }
+  { file: '01_wake.gif',  name: '01 睡醒睁眼',     size: '846 KB' },
+  { file: '02_yawn.gif',  name: '02 伸懒腰打哈欠', size: '812 KB' },
+  { file: '03_wave.gif',  name: '03 挥爪打招呼',   size: '790 KB' },
+  { file: '04_belly.gif', name: '04 翻肚皮躺平',   size: '939 KB' },
+  { file: '05_paw.gif',   name: '05 肉垫拍拍屏',   size: '716 KB' },
+  { file: '06_sleep.gif', name: '06 回垫子睡觉',   size: '730 KB' }
  ];
  var grid = document.getElementById('grid');
  items.forEach(function (it) {
-  var src = 'stickers/' + it.file + '?v=2';
+  var src = 'stickers/' + it.file + '?v=3';
   var card = document.createElement('div');
   card.className = 'card';
   card.innerHTML =
