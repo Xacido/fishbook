@@ -17,12 +17,12 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 #stage{position:fixed;top:0;left:0;width:100%;height:100%;overflow:hidden;background:#f3e9d2}
 #media{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 #poster,#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-#poster{object-fit:cover}
-#cv{opacity:0;transition:opacity .25s ease}
+#poster{z-index:0;object-fit:cover}
+#cv{z-index:1;opacity:0;transition:opacity .25s ease}
 #cv.on{opacity:1}
 #feather{display:none}
 .chapter{position:relative;height:240vh;height:240svh}
-.caption{position:fixed;left:6vw;top:8vh;top:8svh;z-index:2;pointer-events:none;opacity:0;transform:translate3d(0,10px,0);transition:opacity .45s ease,transform .45s ease;will-change:opacity,transform;color:#5b4632}
+.caption{position:fixed;left:6vw;top:8vh;top:8svh;z-index:3;pointer-events:none;opacity:0;transform:translate3d(0,10px,0);transition:opacity .45s ease,transform .45s ease;will-change:opacity,transform;color:#5b4632}
 .caption.on{opacity:1;transform:translate3d(0,0,0)}
 .caption h1{font-family:'ZCOOL KuaiLe','PingFang SC','Hiragino Sans GB',sans-serif;font-size:clamp(34px,6vw,72px);font-weight:400;transform:rotate(-2deg);text-shadow:0 2px 0 rgba(255,255,255,.45)}
 .caption p{font-size:clamp(18px,2.6vw,30px);margin-top:.4em;margin-left:1.2em;transform:rotate(-1deg);text-shadow:0 1px 0 rgba(255,255,255,.35)}
@@ -30,15 +30,16 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 #loading{position:fixed;top:0;left:0;width:100%;height:100%;background:#f3e9d2;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#5b4632;font-size:24px;transition:opacity .45s ease;pointer-events:none}
 #bar{width:min(320px,70vw);height:10px;border:2px solid #5b4632;border-radius:6px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#e08a3c;transition:width .18s linear}
-#bgbar{position:fixed;top:0;left:0;height:3px;width:0;background:#e08a3c;opacity:.65;z-index:4;pointer-events:none;transition:width .25s ease,opacity .5s ease}
-#hint{position:fixed;bottom:calc(4svh + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3;color:#5b4632;font-size:20px;opacity:.85;animation:bob 1.8s ease-in-out infinite;pointer-events:none;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.4);transition:opacity .35s ease}
+#bgbar{position:fixed;top:0;left:0;height:3px;width:0;background:#e08a3c;opacity:.7;z-index:5;pointer-events:none;transition:width .25s ease,opacity .5s ease}
+#hint{position:fixed;bottom:calc(4svh + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;color:#5b4632;font-size:20px;opacity:.85;animation:bob 1.8s ease-in-out infinite;pointer-events:none;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.4);transition:opacity .35s ease}
 @keyframes bob{0%,100%{transform:translate3d(-50%,0,0)}50%{transform:translate3d(-50%,8px,0)}}
-#dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;gap:12px}
+#dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;gap:12px}
 #dots button{width:11px;height:11px;border-radius:50%;border:2px solid #5b4632;background:transparent;cursor:pointer;padding:0;transition:background .25s,transform .25s}
 #dots button.on{background:#e08a3c;transform:scale(1.18)}
 @media (max-aspect-ratio:3/4){
- .chapter{height:180svh}
- /* 手机竖屏：全宽 1:1 绘本构图居中展示，避免裁掉图图半张脸并让清晰度翻倍 */
+ /* 手机竖屏：单次上滑/下滑自动完整播放一个环节，禁止微信回弹与半途卡住 */
+ html,body{height:100%;width:100%;overflow:hidden;position:fixed;touch-action:none}
+ #scroll{display:none}
  #media{
   top:52%;
   bottom:auto;
@@ -53,7 +54,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   position:absolute;
   inset:-1px 0;
   pointer-events:none;
-  z-index:1;
+  z-index:2;
   background:linear-gradient(
    to bottom,
    #f3e9d2 0%,
@@ -135,21 +136,26 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   b.title = c.t;
   b.setAttribute('aria-label', c.t);
   b.onclick = () => {
-   const top = (i / (chapters.length - 1)) * maxScroll;
-   window.scrollTo({ top, behavior: 'smooth' });
+   if (portrait) {
+    goChapter(i);
+   } else {
+    const top = (i / (chapters.length - 1)) * maxScroll;
+    window.scrollTo({ top, behavior: 'smooth' });
+   }
   };
   dotsEl.appendChild(b);
 
-  const s = document.createElement('section');
-  s.className = 'chapter';
-  scrollEl.appendChild(s);
+  if (!portrait) {
+   const s = document.createElement('section');
+   s.className = 'chapter';
+   scrollEl.appendChild(s);
+  }
  });
 
  const capEls = [...capsEl.children];
  const dotEls = [...dotsEl.children];
  if (portrait) hintEl.textContent = '向上滑，陪我玩 ↑';
 
- // 按容器实际尺寸 + 视网膜级 DPR 渲染，保证手机和高清屏都锐利清晰
  let W = 0, H = 0, dw = 0, dh = 0, dx = 0, dy = 0;
  let lastDrawnIdx = -1;
  let needsDraw = true;
@@ -161,17 +167,19 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   if (!canvasShown) {
    canvasShown = true;
    cv.classList.add('on');
+   setTimeout(() => { posterEl.style.display = 'none'; }, 300);
   }
  }
 
- // WebP 分块二进制缓存 + 离屏异步解码（支持 Safari/微信自动降级 Image）+ LRU 显存回收
+ // WebP 分块二进制缓存 + 三级容错解码（兼容 iOS Safari 与安卓微信 X5 WebView）+ LRU 显存回收
  const blobs = new Array(TOTAL).fill(null);
  const chunkState = new Array(CHUNKS).fill(0); // 0=idle, 1=loading, 2=done
  const decoded = new Map();
  const inflight = new Set();
  const MAX_CACHE = portrait ? 40 : 80;
  const MAX_INFLIGHT = 4;
- let useIB = typeof createImageBitmap === 'function';
+ // 0 = createImageBitmap, 1 = ObjectURL + Image, 2 = DataURL + Image (兜底安卓微信 X5)
+ let decodeMode = typeof createImageBitmap === 'function' ? 0 : 1;
 
  let loadedChunks = 0;
  let loadingDismissed = false;
@@ -237,28 +245,52 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   }
  }
 
- function decodeWithImage(blob) {
+ function loadImgSrc(src, revoke) {
   return new Promise((resolve, reject) => {
-   const url = URL.createObjectURL(blob);
    const img = new Image();
-   img.decoding = 'async';
-   img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-   img.onerror = e => { URL.revokeObjectURL(url); reject(e); };
-   img.src = url;
+   img.onload = () => {
+    if (revoke) URL.revokeObjectURL(src);
+    if (img.naturalWidth > 0) resolve(img);
+    else reject(new Error('empty img'));
+   };
+   img.onerror = e => {
+    if (revoke) URL.revokeObjectURL(src);
+    reject(e);
+   };
+   img.src = src;
+  });
+ }
+
+ function decodeWithObjectURL(blob) {
+  const url = URL.createObjectURL(blob);
+  return loadImgSrc(url, true);
+ }
+
+ function decodeWithDataURL(blob) {
+  return new Promise((resolve, reject) => {
+   const fr = new FileReader();
+   fr.onload = () => loadImgSrc(fr.result, false).then(resolve, reject);
+   fr.onerror = reject;
+   fr.readAsDataURL(blob);
   });
  }
 
  async function decodeBlob(blob) {
-  if (useIB) {
+  if (decodeMode === 0) {
    try {
     const bmp = await createImageBitmap(blob);
     if (bmp && bmp.width > 0) return bmp;
     if (bmp && typeof bmp.close === 'function') bmp.close();
    } catch (e) {}
-   // iOS Safari / 微信 WKWebView 若不支持 createImageBitmap(webp)，自动切换为 Image 解码
-   useIB = false;
+   decodeMode = 1;
   }
-  return decodeWithImage(blob);
+  if (decodeMode === 1) {
+   try {
+    return await decodeWithObjectURL(blob);
+   } catch (e) {}
+   decodeMode = 2;
+  }
+  return decodeWithDataURL(blob);
  }
 
  function pumpDecode() {
@@ -295,34 +327,38 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   }
  }
 
+ // 使用 XHR ArrayBuffer：兼容全部安卓微信 X5 与 iOS WKWebView，无 ReadableStream 兼容风险
+ function xhrArrayBuffer(url, onProgress) {
+  return new Promise((resolve, reject) => {
+   const xhr = new XMLHttpRequest();
+   xhr.open('GET', url, true);
+   xhr.responseType = 'arraybuffer';
+   xhr.timeout = 25000;
+   if (onProgress) {
+    xhr.onprogress = e => {
+     if (e.lengthComputable && e.total > 0) onProgress(e.loaded / e.total);
+    };
+   }
+   xhr.onload = () => {
+    if (xhr.status >= 200 && xhr.status < 300 && xhr.response) resolve(xhr.response);
+    else reject(new Error('HTTP ' + xhr.status));
+   };
+   xhr.onerror = () => reject(new Error('Network error'));
+   xhr.ontimeout = () => reject(new Error('Timeout'));
+   xhr.send();
+  });
+ }
+
  async function fetchChunk(c, retry = 0) {
   if (c < 0 || c >= CHUNKS || chunkState[c] !== 0) return;
   chunkState[c] = 1;
   try {
-   const res = await fetch(`${DIR}/chunk-${c}.bin?v=2`);
-   if (!res.ok) throw new Error('HTTP ' + res.status);
-   let buf;
-   if (c === 0 && res.body && typeof res.body.getReader === 'function' && res.headers.get('content-length')) {
-    const total = +res.headers.get('content-length');
-    const reader = res.body.getReader();
-    const parts = [];
-    let got = 0;
-    while (true) {
-     const { done, value } = await reader.read();
-     if (done) break;
-     parts.push(value);
-     got += value.byteLength;
-     if (!loadingDismissed && total > 0) {
-      bar.style.width = Math.min(95, (got / total) * 95) + '%';
-     }
-    }
-    const merged = new Uint8Array(got);
-    let offset = 0;
-    for (const part of parts) { merged.set(part, offset); offset += part.byteLength; }
-    buf = merged.buffer;
-   } else {
-    buf = await res.arrayBuffer();
-   }
+   const buf = await xhrArrayBuffer(
+    `${DIR}/chunk-${c}.bin?v=3`,
+    c === 0 ? p => {
+     if (!loadingDismissed) bar.style.width = Math.min(95, p * 95) + '%';
+    } : null
+   );
 
    const view = new DataView(buf);
    const count = view.getUint32(0, true);
@@ -330,7 +366,8 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    let off = 4 + count * 4;
    for (let j = 0; j < count; j++) {
     const len = view.getUint32(4 + j * 4, true);
-    blobs[start + j] = new Blob([new Uint8Array(buf, off, len)], { type: 'image/webp' });
+    // 用 buf.slice 生成独立字节片段，规避部分安卓 WebView 对共享 ArrayBuffer 视图构造 Blob 的 bug
+    blobs[start + j] = new Blob([buf.slice(off, off + len)], { type: 'image/webp' });
     off += len;
    }
    chunkState[c] = 2;
@@ -340,10 +377,18 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
     setTimeout(() => { bgbar.style.opacity = '0'; }, 350);
    }
    pumpDecode();
-   if (c === 0) setTimeout(dismissLoading, 350);
+   if (c === 0) setTimeout(dismissLoading, 300);
   } catch (e) {
    chunkState[c] = 0;
-   if (retry < 3) setTimeout(() => fetchChunk(c, retry + 1), 900 * (retry + 1));
+   if (retry < 5) setTimeout(() => fetchChunk(c, retry + 1), 1000 * (retry + 1));
+  }
+ }
+
+ function ensureChunksRange(f1, f2) {
+  const c1 = Math.max(0, Math.floor(Math.min(f1, f2) / PER_CHUNK));
+  const c2 = Math.min(CHUNKS - 1, Math.floor(Math.max(f1, f2) / PER_CHUNK));
+  for (let c = c1; c <= c2; c++) {
+   if (chunkState[c] === 0) fetchChunk(c);
   }
  }
 
@@ -359,9 +404,9 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   }
   await Promise.all([worker(), worker()]);
  })();
- setTimeout(dismissLoading, 4500);
+ setTimeout(dismissLoading, 6000);
 
- // 滚动进度 → 帧索引：在每个定帧点位留 14% 舒缓停顿，中间 72% 行程柔和过渡
+ // 桌面滚动进度 → 帧索引：在每个定帧点位留 14% 舒缓停顿，中间 72% 行程柔和过渡
  function frameFor(p) {
   const n = HOLD_FRAMES.length - 1;
   const seg = Math.min(n - 1e-6, Math.max(0, p * n));
@@ -375,10 +420,128 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   return HOLD_FRAMES[i] + (HOLD_FRAMES[i + 1] - HOLD_FRAMES[i]) * e;
  }
 
+ let lastCi = -1;
+ let lastDot = -1;
+ let lastHint = -1;
+ function setCaption(ci) {
+  if (ci === lastCi) return;
+  lastCi = ci;
+  capEls.forEach((e, i) => e.classList.toggle('on', i === ci));
+ }
+ function setDot(ci) {
+  if (ci === lastDot) return;
+  lastDot = ci;
+  dotEls.forEach((e, i) => e.classList.toggle('on', i === ci));
+ }
+ function setHint(visible) {
+  const ho = visible ? 0.85 : 0;
+  if (ho === lastHint) return;
+  lastHint = ho;
+  hintEl.style.opacity = ho;
+ }
+
+ // 手机竖屏：单次滑动自动完整播放当前环节 → 下一环节，绝不卡在中间
+ let activeChapter = 0;
+ let anim = null; // { fromF, toF, elapsed, dur, targetCi }
+ let curF = HOLD_FRAMES[0];
+
+ function goChapter(nextCi) {
+  const ci = Math.max(0, Math.min(chapters.length - 1, nextCi));
+  if (ci === activeChapter && !anim) return;
+  activeChapter = ci;
+  const toF = HOLD_FRAMES[ci];
+  const dist = Math.abs(toF - curF);
+  scrollDir = toF >= curF ? 1 : -1;
+  ensureChunksRange(curF, toF);
+  setDot(ci);
+  setHint(ci === 0);
+  if (dist < 0.5) {
+   curF = toF;
+   anim = null;
+   setCaption(ci);
+   return;
+  }
+  const dur = Math.max(0.6, Math.min(2.4, dist / 24));
+  anim = { fromF: curF, toF, elapsed: 0, dur, targetCi: ci };
+ }
+
+ if (portrait) {
+  let startY = 0, startX = 0, tracking = false, triggered = false;
+  window.addEventListener('touchstart', e => {
+   if (e.target && e.target.closest && e.target.closest('#dots')) {
+    tracking = false;
+    return;
+   }
+   const t = e.touches[0];
+   startY = t.clientY;
+   startX = t.clientX;
+   tracking = true;
+   triggered = false;
+  }, { passive: true });
+
+  window.addEventListener('touchmove', e => {
+   if (!tracking) return;
+   e.preventDefault();
+   if (triggered) return;
+   const t = e.touches[0];
+   const dy = startY - t.clientY;
+   const dx = startX - t.clientX;
+   if (Math.abs(dy) >= 38 && Math.abs(dy) > Math.abs(dx)) {
+    triggered = true;
+    goChapter(activeChapter + (dy > 0 ? 1 : -1));
+   }
+  }, { passive: false });
+
+  window.addEventListener('touchend', e => {
+   if (!tracking) return;
+   tracking = false;
+   if (triggered) return;
+   const t = e.changedTouches[0];
+   const dy = startY - t.clientY;
+   const dx = startX - t.clientX;
+   if (Math.abs(dy) >= 22 && Math.abs(dy) > Math.abs(dx)) {
+    goChapter(activeChapter + (dy > 0 ? 1 : -1));
+   }
+  }, { passive: true });
+
+  let lastWheelAt = 0;
+  window.addEventListener('wheel', e => {
+   e.preventDefault();
+   const now = performance.now();
+   if (now - lastWheelAt < 420 || Math.abs(e.deltaY) < 10) return;
+   lastWheelAt = now;
+   goChapter(activeChapter + (e.deltaY > 0 ? 1 : -1));
+  }, { passive: false });
+ }
+
  let scrollPos = window.scrollY || 0;
- window.addEventListener('scroll', () => {
-  scrollPos = window.scrollY || 0;
- }, { passive: true });
+ if (!portrait) {
+  window.addEventListener('scroll', () => {
+   scrollPos = window.scrollY || 0;
+  }, { passive: true });
+ }
+
+ window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+   e.preventDefault();
+   if (portrait) {
+    goChapter(activeChapter + 1);
+   } else {
+    const cur = Math.round((scrollPos / maxScroll) * (chapters.length - 1));
+    const next = Math.min(chapters.length - 1, cur + 1);
+    window.scrollTo({ top: (next / (chapters.length - 1)) * maxScroll, behavior: 'smooth' });
+   }
+  } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+   e.preventDefault();
+   if (portrait) {
+    goChapter(activeChapter - 1);
+   } else {
+    const cur = Math.round((scrollPos / maxScroll) * (chapters.length - 1));
+    const prev = Math.max(0, cur - 1);
+    window.scrollTo({ top: (prev / (chapters.length - 1)) * maxScroll, behavior: 'smooth' });
+   }
+  }
+ });
 
  let rsTimer;
  window.addEventListener('resize', () => {
@@ -388,26 +551,58 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
  window.addEventListener('orientationchange', () => setTimeout(() => location.reload(), 260));
  updateLayout();
 
- const initP = Math.min(1, Math.max(0, scrollPos / maxScroll));
- let curF = frameFor(initP);
- targetIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
- let lastCi = -1;
- let lastHint = -1;
+ if (portrait) {
+  setCaption(0);
+  setDot(0);
+  setHint(true);
+ } else {
+  const initP = Math.min(1, Math.max(0, scrollPos / maxScroll));
+  curF = frameFor(initP);
+  targetIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
+ }
+
  let lastNow = performance.now();
 
  function loop(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
   lastNow = now;
 
-  const p = Math.min(1, Math.max(0, scrollPos / maxScroll));
-  const targetF = frameFor(p);
-  const diff = targetF - curF;
+  if (portrait) {
+   if (anim) {
+    const lo = Math.round(Math.min(anim.fromF, anim.toF));
+    const hi = Math.round(Math.max(anim.fromF, anim.toF));
+    const nextStepIdx = Math.min(hi, Math.max(lo, Math.round(curF + scrollDir)));
+    const nextChunk = Math.floor(nextStepIdx / PER_CHUNK);
+    if (chunkState[nextChunk] === 2 || blobs[nextStepIdx]) {
+     anim.elapsed += dt;
+    } else if (chunkState[nextChunk] === 0) {
+     fetchChunk(nextChunk);
+    }
+    const u = Math.min(1, anim.elapsed / anim.dur);
+    const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) * 0.5;
+    curF = anim.fromF + (anim.toF - anim.fromF) * ease;
+    if (u >= 0.45) setCaption(anim.targetCi);
+    if (u >= 1) {
+     curF = anim.toF;
+     setCaption(anim.targetCi);
+     anim = null;
+    }
+   }
+  } else {
+   const p = Math.min(1, Math.max(0, scrollPos / maxScroll));
+   const targetF = frameFor(p);
+   const diff = targetF - curF;
 
-  if (Math.abs(diff) > 0.02) {
-   scrollDir = diff > 0 ? 1 : -1;
-   // 柔和的帧率无关指数阻尼：桌面滚轮与手机滑动都舒缓顺滑、不突兀
-   curF += diff * (1 - Math.exp(-8.5 * dt));
-   if (Math.abs(targetF - curF) < 0.04) curF = targetF;
+   if (Math.abs(diff) > 0.02) {
+    scrollDir = diff > 0 ? 1 : -1;
+    curF += diff * (1 - Math.exp(-8.5 * dt));
+    if (Math.abs(targetF - curF) < 0.04) curF = targetF;
+   }
+
+   const ci = Math.min(chapters.length - 1, Math.round(p * (chapters.length - 1)));
+   setCaption(ci);
+   setDot(ci);
+   setHint(p <= 0.02);
   }
 
   const desiredIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
@@ -429,19 +624,6 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
     }
     if (hit.idx === targetIdx) needsDraw = false;
    }
-  }
-
-  const ci = Math.min(chapters.length - 1, Math.round(p * (chapters.length - 1)));
-  if (ci !== lastCi) {
-   lastCi = ci;
-   capEls.forEach((e, i) => e.classList.toggle('on', i === ci));
-   dotEls.forEach((e, i) => e.classList.toggle('on', i === ci));
-  }
-
-  const ho = p > 0.02 ? 0 : 0.85;
-  if (ho !== lastHint) {
-   lastHint = ho;
-   hintEl.style.opacity = ho;
   }
 
   requestAnimationFrame(loop);
