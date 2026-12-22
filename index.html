@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-ver="v6">
+<html lang="zh-CN" data-ver="v7">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -36,12 +36,14 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 #bar{width:min(320px,70vw);height:10px;border:2px solid #5b4632;border-radius:6px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#e08a3c;transition:width .18s linear}
 #bgbar{position:fixed;top:0;left:0;height:3px;width:0;background:#e08a3c;opacity:.7;z-index:5;pointer-events:none;transition:width .25s ease,opacity .5s ease}
+#buf{position:fixed;left:50%;bottom:calc(3.5vh + env(safe-area-inset-bottom));bottom:calc(3.5svh + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;padding:4px 12px;border-radius:999px;background:rgba(91,70,50,.72);color:#f3e9d2;font-family:system-ui,-apple-system,sans-serif;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s ease}
+#buf.on{opacity:1}
 #hint{position:fixed;bottom:calc(4vh + env(safe-area-inset-bottom));bottom:calc(4svh + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;color:#5b4632;font-size:20px;opacity:.85;animation:bob 1.8s ease-in-out infinite;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.4);transition:opacity .35s ease;cursor:pointer;user-select:none}
 @keyframes bob{0%,100%{transform:translate3d(-50%,0,0)}50%{transform:translate3d(-50%,8px,0)}}
 #dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:12px}
 #dots button{width:11px;height:11px;border-radius:50%;border:2px solid #5b4632;background:transparent;cursor:pointer;padding:0;transition:background .25s,transform .25s}
 #dots button.on{background:#e08a3c;transform:scale(1.18)}
-#dbg{display:none;position:fixed;left:8px;bottom:8px;max-width:86vw;z-index:99;background:rgba(20,16,12,.82);color:#f3e9d2;font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-all}
+#dbg{display:none;position:fixed;left:8px;bottom:44px;max-width:86vw;z-index:99;background:rgba(20,16,12,.82);color:#f3e9d2;font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-all}
 @media (max-aspect-ratio:3/4){
  /* 手机竖屏：单次上滑/下滑自动完整播放一章；采用 flex 居中替代 transform 以规避安卓 XWeb 合成层裁切 */
  html,body{height:100%;width:100%;overflow:hidden;touch-action:none}
@@ -99,12 +101,13 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 </div>
 <div id="caps"></div>
 <div id="hint">向下滚，陪我玩 ↓</div>
+<div id="buf">缓冲中…</div>
 <div id="dots"></div>
 <div id="scroll"></div>
 <div id="dbg"></div>
 <script>
 (function () {
- var VER = '6';
+ var VER = '7';
  var qs = location.search || '';
  var debugOn = /[?&]debug=1(?:&|$)/.test(qs);
  var forceEngine = (qs.match(/[?&]engine=(video|canvas)(?:&|$)/) || [])[1] || '';
@@ -144,6 +147,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
  var dotsEl = document.getElementById('dots');
  var scrollEl = document.getElementById('scroll');
  var hintEl = document.getElementById('hint');
+ var bufEl = document.getElementById('buf');
  var bar = document.querySelector('#bar i');
  var bgbar = document.getElementById('bgbar');
  var loading = document.getElementById('loading');
@@ -477,6 +481,74 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
  var vidShown = false;
  var vidPrimed = false;
  var vidDimTimer = 0;
+ var bufTimer = 0;
+ var prefetchStarted = false;
+ var prefetchTimer = 0;
+ var pendingBlobUrl = '';
+ var swappedToBlob = false;
+ var vidSrcUrl = 'tutu-m-play.mp4?v=' + VER;
+
+ function showBufSoon() {
+  clearTimeout(bufTimer);
+  bufTimer = setTimeout(function () {
+   if (useVideo && vidAnim && vid.readyState < 3) bufEl.classList.add('on');
+  }, 450);
+ }
+ function hideBuf() {
+  clearTimeout(bufTimer);
+  bufEl.classList.remove('on');
+ }
+
+ function getBufferedPct() {
+  if (!vid.buffered || !vid.buffered.length) return 0;
+  var dur = vid.duration || 12;
+  return Math.min(100, Math.max(0, (vid.buffered.end(vid.buffered.length - 1) / dur) * 100));
+ }
+
+ function tryApplyPrefetchedBlob() {
+  if (!useVideo || swappedToBlob || !pendingBlobUrl || vidAnim) return;
+  if (getBufferedPct() >= 96) {
+   try { URL.revokeObjectURL(pendingBlobUrl); } catch (e) {}
+   pendingBlobUrl = '';
+   return;
+  }
+  swappedToBlob = true;
+  var holdT = HOLDS[activeChapter];
+  var url = pendingBlobUrl;
+  pendingBlobUrl = '';
+  var onReady = function () {
+   vid.removeEventListener('loadedmetadata', onReady);
+   try { vid.currentTime = holdT; } catch (e) {}
+   bgbar.style.width = '100%';
+   setTimeout(function () { bgbar.style.opacity = '0'; }, 350);
+   dbg('blob active @' + holdT.toFixed(2));
+  };
+  vid.addEventListener('loadedmetadata', onReady);
+  vid.src = url;
+  vid.load();
+ }
+
+ function schedulePrefetch() {
+  if (!useVideo || prefetchStarted || swappedToBlob || typeof fetch !== 'function') return;
+  clearTimeout(prefetchTimer);
+  if (getBufferedPct() >= 96) return;
+  // 若 XWeb 在定帧暂停期间节流停止了 Range 下载，1.6 秒后改用单流整包拉入内存，杜绝后半段缓冲卡顿
+  prefetchTimer = setTimeout(function () {
+   if (!useVideo || prefetchStarted || swappedToBlob || getBufferedPct() >= 96) return;
+   prefetchStarted = true;
+   dbg('prefetch full mp4');
+   fetch(vidSrcUrl, { credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.blob() : null; })
+    .then(function (blob) {
+     if (!blob || !useVideo || swappedToBlob) return;
+     if (getBufferedPct() >= 96) return;
+     pendingBlobUrl = URL.createObjectURL(blob);
+     dbg('prefetch done ' + Math.round(blob.size / 1024) + 'KB');
+     tryApplyPrefetchedBlob();
+    })
+    .catch(function () {});
+  }, 1600);
+ }
 
  function showVideoLayer() {
   if (vidShown) return;
@@ -490,6 +562,8 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
  function fallbackToCanvas(reason) {
   if (!useVideo) return;
   dbg('fallback->canvas: ' + reason);
+  hideBuf();
+  clearTimeout(prefetchTimer);
   useVideo = false;
   vidAnim = null;
   try { vid.pause(); } catch (e) {}
@@ -529,18 +603,20 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 
  function updateVideoBufferBar() {
   if (!useVideo || !vid.buffered || !vid.buffered.length) return;
-  var dur = vid.duration || 12;
-  var end = vid.buffered.end(vid.buffered.length - 1);
-  var pct = Math.min(100, Math.max(0, (end / dur) * 100));
+  var pct = getBufferedPct();
   if (!loadingDismissed) bar.style.width = Math.min(100, pct * 2) + '%';
   bgbar.style.width = pct + '%';
   if (pct >= 98) {
+   clearTimeout(prefetchTimer);
    setTimeout(function () { bgbar.style.opacity = '0'; }, 350);
+  } else {
+   schedulePrefetch();
   }
  }
 
  function finishVidAnim(targetCi, targetT) {
   vidAnim = null;
+  hideBuf();
   try { vid.pause(); } catch (e) {}
   try {
    if (Math.abs((vid.currentTime || 0) - targetT) > 0.06) {
@@ -549,6 +625,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   } catch (e) {}
   setCaption(targetCi);
   dbg('hold ch' + targetCi + ' @' + (vid.currentTime || 0).toFixed(2));
+  tryApplyPrefetchedBlob();
  }
 
  function tickVideoAnim(mediaTime) {
@@ -606,12 +683,15 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    updateVideoBufferBar();
   });
   vid.addEventListener('canplay', function () {
+   hideBuf();
    showVideoLayer();
    dismissLoading();
    updateVideoBufferBar();
   });
   vid.addEventListener('progress', updateVideoBufferBar);
+  vid.addEventListener('waiting', showBufSoon);
   vid.addEventListener('playing', function () {
+   hideBuf();
    showVideoLayer();
    dismissLoading();
   });
@@ -623,7 +703,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    fallbackToCanvas('video error ' + code);
   });
 
-  vid.src = 'tutu-m-play.mp4?v=' + VER;
+  vid.src = vidSrcUrl;
   vid.load();
   scheduleVfc();
 
@@ -665,6 +745,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
       dbg('play err:' + (err && err.name));
       // 播放受限时至少切到目标定帧，绝不让画面冻在首帧
       vidAnim = null;
+      hideBuf();
       try { vid.currentTime = toT; showVideoLayer(); } catch (e2) {}
       setCaption(ci);
      });
@@ -672,6 +753,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    } catch (e) {
     dbg('play throw:' + e.message);
     vidAnim = null;
+    hideBuf();
     try { vid.currentTime = toT; showVideoLayer(); } catch (e2) {}
     setCaption(ci);
    }
@@ -680,6 +762,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 
   // 回退章节或目标就在当前点：精准 seek 到目标强制 I 帧 + 轻微淡入
   vidAnim = null;
+  hideBuf();
   try { vid.pause(); } catch (e) {}
   clearTimeout(vidDimTimer);
   vid.classList.add('dim');
