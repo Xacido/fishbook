@@ -14,15 +14,20 @@ html,body{overscroll-behavior-y:none}
 html{scrollbar-width:none}
 ::-webkit-scrollbar{display:none}
 body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;overflow-x:hidden;touch-action:pan-y}
-#stage{position:fixed;inset:0;overflow:hidden;background:#f3e9d2;contain:strict}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.chapter{position:relative;height:155vh;height:155svh}
-.caption{position:fixed;left:6vw;top:8vh;top:8svh;z-index:2;pointer-events:none;opacity:0;transform:translate3d(0,10px,0);transition:opacity .42s ease,transform .42s ease;will-change:opacity,transform;color:#5b4632}
+#stage{position:fixed;top:0;left:0;width:100%;height:100%;overflow:hidden;background:#f3e9d2}
+#media{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+#poster,#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#poster{object-fit:cover}
+#cv{opacity:0;transition:opacity .25s ease}
+#cv.on{opacity:1}
+#feather{display:none}
+.chapter{position:relative;height:240vh;height:240svh}
+.caption{position:fixed;left:6vw;top:8vh;top:8svh;z-index:2;pointer-events:none;opacity:0;transform:translate3d(0,10px,0);transition:opacity .45s ease,transform .45s ease;will-change:opacity,transform;color:#5b4632}
 .caption.on{opacity:1;transform:translate3d(0,0,0)}
 .caption h1{font-family:'ZCOOL KuaiLe','PingFang SC','Hiragino Sans GB',sans-serif;font-size:clamp(34px,6vw,72px);font-weight:400;transform:rotate(-2deg);text-shadow:0 2px 0 rgba(255,255,255,.45)}
 .caption p{font-size:clamp(18px,2.6vw,30px);margin-top:.4em;margin-left:1.2em;transform:rotate(-1deg);text-shadow:0 1px 0 rgba(255,255,255,.35)}
 .caption.low{top:auto;bottom:10vh;bottom:10svh}
-#loading{position:fixed;inset:0;background:#f3e9d2;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#5b4632;font-size:24px;transition:opacity .5s ease;pointer-events:none}
+#loading{position:fixed;top:0;left:0;width:100%;height:100%;background:#f3e9d2;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#5b4632;font-size:24px;transition:opacity .45s ease;pointer-events:none}
 #bar{width:min(320px,70vw);height:10px;border:2px solid #5b4632;border-radius:6px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#e08a3c;transition:width .18s linear}
 #bgbar{position:fixed;top:0;left:0;height:3px;width:0;background:#e08a3c;opacity:.65;z-index:4;pointer-events:none;transition:width .25s ease,opacity .5s ease}
@@ -32,21 +37,51 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 #dots button{width:11px;height:11px;border-radius:50%;border:2px solid #5b4632;background:transparent;cursor:pointer;padding:0;transition:background .25s,transform .25s}
 #dots button.on{background:#e08a3c;transform:scale(1.18)}
 @media (max-aspect-ratio:3/4){
- .chapter{height:135svh}
- .caption{left:7vw;top:calc(6svh + env(safe-area-inset-top))}
- .caption h1{font-size:clamp(36px,11vw,54px)}
- .caption p{font-size:clamp(19px,5.6vw,26px)}
- .caption.low{bottom:calc(12svh + env(safe-area-inset-bottom))}
- #dots{right:12px;gap:10px}
+ .chapter{height:180svh}
+ /* 手机竖屏：全宽 1:1 绘本构图居中展示，避免裁掉图图半张脸并让清晰度翻倍 */
+ #media{
+  top:52%;
+  bottom:auto;
+  left:0;
+  width:100vw;
+  height:100vw;
+  max-height:74svh;
+  transform:translateY(-50%);
+ }
+ #feather{
+  display:block;
+  position:absolute;
+  inset:-1px 0;
+  pointer-events:none;
+  z-index:1;
+  background:linear-gradient(
+   to bottom,
+   #f3e9d2 0%,
+   rgba(243,233,210,0) 11%,
+   rgba(243,233,210,0) 89%,
+   #f3e9d2 100%
+  );
+ }
+ .caption{left:7vw;top:calc(5.5svh + env(safe-area-inset-top))}
+ .caption h1{font-size:clamp(34px,10.5vw,52px)}
+ .caption p{font-size:clamp(18px,5.4vw,25px)}
+ .caption.low{top:auto;bottom:calc(9svh + env(safe-area-inset-bottom))}
+ #dots{right:10px;gap:10px}
  #dots button{width:9px;height:9px}
- #hint{font-size:18px}
+ #hint{font-size:18px;bottom:calc(3.5svh + env(safe-area-inset-bottom))}
 }
 </style>
 </head>
 <body>
 <div id="loading"><div>图图正在醒来…</div><div id="bar"><i></i></div></div>
 <div id="bgbar"></div>
-<div id="stage"><canvas id="cv"></canvas></div>
+<div id="stage">
+ <div id="media">
+  <img id="poster" alt="图图" decoding="async">
+  <canvas id="cv"></canvas>
+  <div id="feather"></div>
+ </div>
+</div>
 <div id="caps"></div>
 <div id="hint">向下滚，陪我玩 ↓</div>
 <div id="dots"></div>
@@ -54,10 +89,10 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 <script>
 (() => {
  const portrait = matchMedia('(max-aspect-ratio: 3/4)').matches;
- const FPS = 30;
- const TOTAL = 348;
- const CHUNKS = 6;
- const PER_CHUNK = 58;
+ const FPS = 24;
+ const TOTAL = 288;
+ const CHUNKS = 12;
+ const PER_CHUNK = 24;
  const DIR = portrait ? 'frames-m' : 'frames';
  const FW = portrait ? 720 : 1280;
  const FH = 720;
@@ -67,7 +102,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
  const PINNED = new Set(HOLD_FRAMES);
 
  const chapters = [
-  { t: '大家好，我是图图', s: '一只爱晒太阳的三花猫' },
+  { t: '大家好，我是图图', s: '' },
   { t: '先伸个懒腰', s: '睡醒啦，活动活动' },
   { t: '靠近一点，再近一点', s: '蝴蝶别跑！' },
   { t: '什么事？', s: '肚皮给你看，就一下下' },
@@ -82,14 +117,18 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
  const bar = document.querySelector('#bar i');
  const bgbar = document.getElementById('bgbar');
  const loading = document.getElementById('loading');
+ const mediaEl = document.getElementById('media');
+ const posterEl = document.getElementById('poster');
  const cv = document.getElementById('cv');
  const ctx = cv.getContext('2d', { alpha: false });
+
+ posterEl.src = portrait ? 'poster-m.jpg' : 'poster.jpg';
 
  let maxScroll = 1;
  chapters.forEach((c, i) => {
   const d = document.createElement('div');
   d.className = 'caption' + (c.low ? ' low' : '');
-  d.innerHTML = '<h1>' + c.t + '</h1><p>' + c.s + '</p>';
+  d.innerHTML = '<h1>' + c.t + '</h1>' + (c.s ? '<p>' + c.s + '</p>' : '');
   capsEl.appendChild(d);
 
   const b = document.createElement('button');
@@ -110,22 +149,55 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
  const dotEls = [...dotsEl.children];
  if (portrait) hintEl.textContent = '向上滑，陪我玩 ↑';
 
- // Canvas cover 布局与安全 DPR 限制，避免手机端过度填充
+ // 按容器实际尺寸 + 视网膜级 DPR 渲染，保证手机和高清屏都锐利清晰
  let W = 0, H = 0, dw = 0, dh = 0, dx = 0, dy = 0;
- let posterImg = null;
  let lastDrawnIdx = -1;
  let needsDraw = true;
+ let canvasShown = false;
 
  function drawImageCover(img) {
   if (!img || !W || !H) return;
   ctx.drawImage(img, dx, dy, dw, dh);
+  if (!canvasShown) {
+   canvasShown = true;
+   cv.classList.add('on');
+  }
+ }
+
+ // WebP 分块二进制缓存 + 离屏异步解码（支持 Safari/微信自动降级 Image）+ LRU 显存回收
+ const blobs = new Array(TOTAL).fill(null);
+ const chunkState = new Array(CHUNKS).fill(0); // 0=idle, 1=loading, 2=done
+ const decoded = new Map();
+ const inflight = new Set();
+ const MAX_CACHE = portrait ? 40 : 80;
+ const MAX_INFLIGHT = 4;
+ let useIB = typeof createImageBitmap === 'function';
+
+ let loadedChunks = 0;
+ let loadingDismissed = false;
+ let targetIdx = HOLD_FRAMES[0];
+ let scrollDir = 1;
+
+ function findNearestDecoded(idx) {
+  const exact = decoded.get(idx);
+  if (exact) return { idx, bmp: exact };
+  for (let d = 1; d <= 12; d++) {
+   const a = idx - d, b = idx + d;
+   if (a >= 0 && decoded.has(a)) return { idx: a, bmp: decoded.get(a) };
+   if (b < TOTAL && decoded.has(b)) return { idx: b, bmp: decoded.get(b) };
+  }
+  return null;
  }
 
  function updateLayout() {
-  const dpr = Math.min(window.devicePixelRatio || 1, portrait ? 1.5 : 2);
-  const nw = Math.max(1, Math.round(window.innerWidth * dpr));
-  const nh = Math.max(1, Math.round(window.innerHeight * dpr));
+  const rect = mediaEl.getBoundingClientRect();
+  const cssW = Math.max(1, rect.width || window.innerWidth);
+  const cssH = Math.max(1, rect.height || window.innerHeight);
+  const dpr = Math.min(window.devicePixelRatio || 1, portrait ? 3 : 2.5);
+  const nw = Math.max(1, Math.round(cssW * dpr));
+  const nh = Math.max(1, Math.round(cssH * dpr));
   maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
   if (nw !== W || nh !== H) {
    W = cv.width = nw;
    H = cv.height = nh;
@@ -138,44 +210,18 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    ctx.imageSmoothingQuality = 'high';
    ctx.fillStyle = '#f3e9d2';
    ctx.fillRect(0, 0, W, H);
-   const bmp = lastDrawnIdx >= 0 ? decoded.get(lastDrawnIdx) : null;
-   if (bmp) drawImageCover(bmp);
-   else if (posterImg) drawImageCover(posterImg);
+   const hit = lastDrawnIdx >= 0 ? findNearestDecoded(lastDrawnIdx) : null;
+   if (hit) drawImageCover(hit.bmp);
    needsDraw = true;
   }
  }
-
- // 首帧封面立即上屏，避免白屏/黑屏闪烁
- {
-  const img = new Image();
-  img.decoding = 'async';
-  img.onload = () => {
-   posterImg = img;
-   if (lastDrawnIdx < 0) drawImageCover(img);
-  };
-  img.src = portrait ? 'poster-m.jpg' : 'poster.jpg';
- }
-
- // WebP 分块二进制缓存 + 离屏异步解码 + LRU 显存回收
- const blobs = new Array(TOTAL).fill(null);
- const chunkState = new Array(CHUNKS).fill(0); // 0=idle, 1=loading, 2=done
- const decoded = new Map(); // idx -> ImageBitmap | HTMLImageElement
- const inflight = new Set();
- const MAX_CACHE = portrait ? 42 : 84;
- const MAX_INFLIGHT = 4;
- const hasIB = typeof createImageBitmap === 'function';
-
- let loadedChunks = 0;
- let loadingDismissed = false;
- let targetIdx = HOLD_FRAMES[0];
- let scrollDir = 1;
 
  function dismissLoading() {
   if (loadingDismissed) return;
   loadingDismissed = true;
   bar.style.width = '100%';
   loading.style.opacity = '0';
-  setTimeout(() => loading.remove(), 550);
+  setTimeout(() => loading.remove(), 500);
  }
 
  function touchCache(idx, bmp) {
@@ -191,8 +237,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   }
  }
 
- function decodeBlob(blob) {
-  if (hasIB) return createImageBitmap(blob);
+ function decodeWithImage(blob) {
   return new Promise((resolve, reject) => {
    const url = URL.createObjectURL(blob);
    const img = new Image();
@@ -203,9 +248,21 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   });
  }
 
+ async function decodeBlob(blob) {
+  if (useIB) {
+   try {
+    const bmp = await createImageBitmap(blob);
+    if (bmp && bmp.width > 0) return bmp;
+    if (bmp && typeof bmp.close === 'function') bmp.close();
+   } catch (e) {}
+   // iOS Safari / 微信 WKWebView 若不支持 createImageBitmap(webp)，自动切换为 Image 解码
+   useIB = false;
+  }
+  return decodeWithImage(blob);
+ }
+
  function pumpDecode() {
   if (inflight.size >= MAX_INFLIGHT) return;
-  // 按距离当前滚动位置远近 + 滑动方向优先解码，确保手指处帧第一时间就绪
   const candidates = [];
   const push = idx => {
    if (idx >= 0 && idx < TOTAL && blobs[idx] && !decoded.has(idx) && !inflight.has(idx)) {
@@ -213,7 +270,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    }
   };
   push(targetIdx);
-  for (let d = 1; d <= 16; d++) {
+  for (let d = 1; d <= 14; d++) {
    push(targetIdx + d * scrollDir);
    if (d <= 6) push(targetIdx - d * scrollDir);
   }
@@ -226,7 +283,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    decodeBlob(blobs[idx]).then(bmp => {
     inflight.delete(idx);
     touchCache(idx, bmp);
-    if (idx === targetIdx || Math.abs(idx - targetIdx) < Math.abs(lastDrawnIdx - targetIdx)) {
+    if (idx === targetIdx || lastDrawnIdx < 0 || Math.abs(idx - targetIdx) < Math.abs(lastDrawnIdx - targetIdx)) {
      needsDraw = true;
     }
     if (idx === HOLD_FRAMES[0] && chunkState[0] === 2) dismissLoading();
@@ -242,10 +299,10 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   if (c < 0 || c >= CHUNKS || chunkState[c] !== 0) return;
   chunkState[c] = 1;
   try {
-   const res = await fetch(`${DIR}/chunk-${c}.bin?v=1`);
+   const res = await fetch(`${DIR}/chunk-${c}.bin?v=2`);
    if (!res.ok) throw new Error('HTTP ' + res.status);
    let buf;
-   if (c === 0 && res.body && res.headers.get('content-length')) {
+   if (c === 0 && res.body && typeof res.body.getReader === 'function' && res.headers.get('content-length')) {
     const total = +res.headers.get('content-length');
     const reader = res.body.getReader();
     const parts = [];
@@ -278,27 +335,21 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    }
    chunkState[c] = 2;
    loadedChunks++;
-   const pct = (loadedChunks / CHUNKS) * 100;
-   bgbar.style.width = pct + '%';
+   bgbar.style.width = ((loadedChunks / CHUNKS) * 100) + '%';
    if (loadedChunks >= CHUNKS) {
     setTimeout(() => { bgbar.style.opacity = '0'; }, 350);
    }
-   if (c === 0) {
-    pumpDecode();
-    setTimeout(dismissLoading, 350);
-   } else {
-    pumpDecode();
-   }
+   pumpDecode();
+   if (c === 0) setTimeout(dismissLoading, 350);
   } catch (e) {
    chunkState[c] = 0;
    if (retry < 3) setTimeout(() => fetchChunk(c, retry + 1), 900 * (retry + 1));
   }
  }
 
- // 先极速加载第 0 块进入交互，再后台并发拉取其余分块
+ // 先快速加载第 0 块进入交互，再后台并发拉取其余分块
  (async () => {
   await fetchChunk(0);
-  // 每次 2 路并发拉取剩余分块，兼顾带宽与首屏流畅度
   let next = 1;
   async function worker() {
    while (next < CHUNKS) {
@@ -308,31 +359,20 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   }
   await Promise.all([worker(), worker()]);
  })();
- setTimeout(dismissLoading, 5000);
+ setTimeout(dismissLoading, 4500);
 
- // 滚动进度 → 帧索引：在每个定帧点位留 8% 柔和停顿，中间 84% 行程丝滑过渡
+ // 滚动进度 → 帧索引：在每个定帧点位留 14% 舒缓停顿，中间 72% 行程柔和过渡
  function frameFor(p) {
   const n = HOLD_FRAMES.length - 1;
   const seg = Math.min(n - 1e-6, Math.max(0, p * n));
   const i = Math.floor(seg);
   const f = seg - i;
-  const dwell = 0.08;
+  const dwell = 0.14;
   if (f <= dwell) return HOLD_FRAMES[i];
   if (f >= 1 - dwell) return HOLD_FRAMES[i + 1];
   const u = (f - dwell) / (1 - 2 * dwell);
   const e = u * u * (3 - 2 * u);
   return HOLD_FRAMES[i] + (HOLD_FRAMES[i + 1] - HOLD_FRAMES[i]) * e;
- }
-
- function findNearestDecoded(idx) {
-  const exact = decoded.get(idx);
-  if (exact) return { idx, bmp: exact };
-  for (let d = 1; d <= 12; d++) {
-   const a = idx - d, b = idx + d;
-   if (a >= 0 && decoded.has(a)) return { idx: a, bmp: decoded.get(a) };
-   if (b < TOTAL && decoded.has(b)) return { idx: b, bmp: decoded.get(b) };
-  }
-  return null;
  }
 
  let scrollPos = window.scrollY || 0;
@@ -348,7 +388,9 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
  window.addEventListener('orientationchange', () => setTimeout(() => location.reload(), 260));
  updateLayout();
 
- let curF = HOLD_FRAMES[0];
+ const initP = Math.min(1, Math.max(0, scrollPos / maxScroll));
+ let curF = frameFor(initP);
+ targetIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
  let lastCi = -1;
  let lastHint = -1;
  let lastNow = performance.now();
@@ -363,16 +405,15 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 
   if (Math.abs(diff) > 0.02) {
    scrollDir = diff > 0 ? 1 : -1;
-   // 帧率无关指数阻尼：60Hz / 90Hz / 120Hz 屏幕手感完全一致
-   curF += diff * (1 - Math.exp(-16 * dt));
-   if (Math.abs(targetF - curF) < 0.05) curF = targetF;
+   // 柔和的帧率无关指数阻尼：桌面滚轮与手机滑动都舒缓顺滑、不突兀
+   curF += diff * (1 - Math.exp(-8.5 * dt));
+   if (Math.abs(targetF - curF) < 0.04) curF = targetF;
   }
 
   const desiredIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
   if (desiredIdx !== targetIdx) {
    targetIdx = desiredIdx;
    needsDraw = true;
-   // 如果用户快速跳到尚未下载的分块，立即优先拉取该分块
    const needChunk = Math.floor(targetIdx / PER_CHUNK);
    if (chunkState[needChunk] === 0) fetchChunk(needChunk);
    pumpDecode();
