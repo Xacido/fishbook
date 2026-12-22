@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>大家好，我是图图</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23f3e9d2'/><circle cx='20' cy='24' r='6' fill='%23e08a3c'/><circle cx='32' cy='18' r='6' fill='%235b4632'/><circle cx='44' cy='24' r='6' fill='%23e08a3c'/><ellipse cx='32' cy='40' rx='14' ry='11' fill='%235b4632'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,18 +27,19 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 .caption h1{font-family:'ZCOOL KuaiLe','PingFang SC','Hiragino Sans GB',sans-serif;font-size:clamp(34px,6vw,72px);font-weight:400;transform:rotate(-2deg);text-shadow:0 2px 0 rgba(255,255,255,.45)}
 .caption p{font-size:clamp(18px,2.6vw,30px);margin-top:.4em;margin-left:1.2em;transform:rotate(-1deg);text-shadow:0 1px 0 rgba(255,255,255,.35)}
 .caption.low{top:auto;bottom:10vh;bottom:10svh}
-#loading{position:fixed;top:0;left:0;width:100%;height:100%;background:#f3e9d2;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#5b4632;font-size:24px;transition:opacity .45s ease;pointer-events:none}
+#loading{position:fixed;top:0;left:0;width:100%;height:100%;background:#f3e9d2;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#5b4632;font-size:24px;transition:opacity .4s ease;pointer-events:none}
 #bar{width:min(320px,70vw);height:10px;border:2px solid #5b4632;border-radius:6px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#e08a3c;transition:width .18s linear}
 #bgbar{position:fixed;top:0;left:0;height:3px;width:0;background:#e08a3c;opacity:.7;z-index:5;pointer-events:none;transition:width .25s ease,opacity .5s ease}
-#hint{position:fixed;bottom:calc(4svh + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;color:#5b4632;font-size:20px;opacity:.85;animation:bob 1.8s ease-in-out infinite;pointer-events:none;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.4);transition:opacity .35s ease}
+#hint{position:fixed;bottom:calc(4svh + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;color:#5b4632;font-size:20px;opacity:.85;animation:bob 1.8s ease-in-out infinite;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.4);transition:opacity .35s ease;cursor:pointer;user-select:none}
 @keyframes bob{0%,100%{transform:translate3d(-50%,0,0)}50%{transform:translate3d(-50%,8px,0)}}
-#dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;gap:12px}
+#dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:12px}
 #dots button{width:11px;height:11px;border-radius:50%;border:2px solid #5b4632;background:transparent;cursor:pointer;padding:0;transition:background .25s,transform .25s}
 #dots button.on{background:#e08a3c;transform:scale(1.18)}
 @media (max-aspect-ratio:3/4){
- /* 手机竖屏：单次上滑/下滑自动完整播放一个环节，禁止微信回弹与半途卡住 */
+ /* 手机竖屏：单次上滑/下滑自动完整播放一个环节，禁止微信回弹 */
  html,body{height:100%;width:100%;overflow:hidden;position:fixed;touch-action:none}
+ #stage{touch-action:none}
  #scroll{display:none}
  #media{
   top:52%;
@@ -78,7 +79,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 <div id="bgbar"></div>
 <div id="stage">
  <div id="media">
-  <img id="poster" alt="图图" decoding="async">
+  <img id="poster" alt="图图">
   <canvas id="cv"></canvas>
   <div id="feather"></div>
  </div>
@@ -88,21 +89,26 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 <div id="dots"></div>
 <div id="scroll"></div>
 <script>
-(() => {
- const portrait = matchMedia('(max-aspect-ratio: 3/4)').matches;
- const FPS = 24;
- const TOTAL = 288;
- const CHUNKS = 12;
- const PER_CHUNK = 24;
- const DIR = portrait ? 'frames-m' : 'frames';
- const FW = portrait ? 720 : 1280;
- const FH = 720;
+(function () {
+ var portrait = window.matchMedia('(max-aspect-ratio: 3/4)').matches;
+ var FPS = 24;
+ var TOTAL = 288;
+ var COLS = 3;
+ var PER_TILE = 9; // 3x3 纯 JPEG 轻量拼图（仅 32 张图，零 Blob / 零 WebP / 零 .bin 兼容问题）
+ var TILES = 32;
+ var DIR = portrait ? 'tiles-m' : 'tiles';
+ var FW = portrait ? 640 : 1280;
+ var FH = portrait ? 640 : 720;
  // 每章的定帧时刻（秒）：保留用户挑选的 6 个动作点位
- const HOLDS = [0.05, 3.0, 5.5, 7.5, 9.5, 11.5];
- const HOLD_FRAMES = HOLDS.map(t => Math.min(TOTAL - 1, Math.max(0, Math.round(t * FPS))));
- const PINNED = new Set(HOLD_FRAMES);
+ var HOLDS = [0.05, 3.0, 5.5, 7.5, 9.5, 11.5];
+ var HOLD_FRAMES = HOLDS.map(function (t) {
+  return Math.min(TOTAL - 1, Math.max(0, Math.round(t * FPS)));
+ });
+ var PINNED_TILES = {};
+ HOLD_FRAMES.forEach(function (f) { PINNED_TILES[Math.floor(f / PER_TILE)] = true; });
+ PINNED_TILES[0] = true;
 
- const chapters = [
+ var chapters = [
   { t: '大家好，我是图图', s: '' },
   { t: '先伸个懒腰', s: '睡醒啦，活动活动' },
   { t: '靠近一点，再近一点', s: '蝴蝶别跑！' },
@@ -111,105 +117,151 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   { t: '回垫子睡觉啦', s: '晚安，做个好梦' }
  ];
 
- const capsEl = document.getElementById('caps');
- const dotsEl = document.getElementById('dots');
- const scrollEl = document.getElementById('scroll');
- const hintEl = document.getElementById('hint');
- const bar = document.querySelector('#bar i');
- const bgbar = document.getElementById('bgbar');
- const loading = document.getElementById('loading');
- const mediaEl = document.getElementById('media');
- const posterEl = document.getElementById('poster');
- const cv = document.getElementById('cv');
- const ctx = cv.getContext('2d', { alpha: false });
+ var capsEl = document.getElementById('caps');
+ var dotsEl = document.getElementById('dots');
+ var scrollEl = document.getElementById('scroll');
+ var hintEl = document.getElementById('hint');
+ var bar = document.querySelector('#bar i');
+ var bgbar = document.getElementById('bgbar');
+ var loading = document.getElementById('loading');
+ var mediaEl = document.getElementById('media');
+ var posterEl = document.getElementById('poster');
+ var cv = document.getElementById('cv');
+ var ctx = cv.getContext('2d', { alpha: false });
 
  posterEl.src = portrait ? 'poster-m.jpg' : 'poster.jpg';
 
- let maxScroll = 1;
- chapters.forEach((c, i) => {
-  const d = document.createElement('div');
+ var maxScroll = 1;
+ var capEls = [];
+ var dotEls = [];
+ chapters.forEach(function (c, i) {
+  var d = document.createElement('div');
   d.className = 'caption' + (c.low ? ' low' : '');
   d.innerHTML = '<h1>' + c.t + '</h1>' + (c.s ? '<p>' + c.s + '</p>' : '');
   capsEl.appendChild(d);
+  capEls.push(d);
 
-  const b = document.createElement('button');
+  var b = document.createElement('button');
   b.title = c.t;
   b.setAttribute('aria-label', c.t);
-  b.onclick = () => {
+  b.onclick = function () {
    if (portrait) {
     goChapter(i);
    } else {
-    const top = (i / (chapters.length - 1)) * maxScroll;
-    window.scrollTo({ top, behavior: 'smooth' });
+    var top = (i / (chapters.length - 1)) * maxScroll;
+    window.scrollTo({ top: top, behavior: 'smooth' });
    }
   };
   dotsEl.appendChild(b);
+  dotEls.push(b);
 
   if (!portrait) {
-   const s = document.createElement('section');
+   var s = document.createElement('section');
    s.className = 'chapter';
    scrollEl.appendChild(s);
   }
  });
 
- const capEls = [...capsEl.children];
- const dotEls = [...dotsEl.children];
- if (portrait) hintEl.textContent = '向上滑，陪我玩 ↑';
+ if (portrait) {
+  hintEl.textContent = '向上滑，陪我玩 ↑';
+  hintEl.onclick = function () { goChapter(1); };
+ }
 
- let W = 0, H = 0, dw = 0, dh = 0, dx = 0, dy = 0;
- let lastDrawnIdx = -1;
- let needsDraw = true;
- let canvasShown = false;
+ // 100% 原生 new Image() 加载纯 JPEG 拼图 + 滑动窗口 LRU 显存控制
+ var tileCache = new Map(); // tileIdx -> HTMLImageElement
+ var tileLoading = {};      // tileIdx -> true
+ var tileSeen = {};         // tileIdx -> true (统计全量预热进度)
+ var seenCount = 0;
+ var MAX_TILES = portrait ? 12 : 20; // 手机端最多常驻 12 张 1920x1920（108 帧），稳控显存
+ var MAX_CONCURRENT = 3;
+ var inflight = 0;
+ var loadingDismissed = false;
+ var targetIdx = HOLD_FRAMES[0];
+ var scrollDir = 1;
 
- function drawImageCover(img) {
-  if (!img || !W || !H) return;
-  ctx.drawImage(img, dx, dy, dw, dh);
-  if (!canvasShown) {
-   canvasShown = true;
-   cv.classList.add('on');
-   setTimeout(() => { posterEl.style.display = 'none'; }, 300);
+ function pad2(n) {
+  return n < 10 ? '0' + n : '' + n;
+ }
+ function tileUrl(t) {
+  return DIR + '/t_' + pad2(t + 1) + '.jpg';
+ }
+
+ function dismissLoading() {
+  if (loadingDismissed) return;
+  loadingDismissed = true;
+  bar.style.width = '100%';
+  loading.style.opacity = '0';
+  setTimeout(function () {
+   if (loading.parentNode) loading.parentNode.removeChild(loading);
+  }, 450);
+ }
+
+ function touchTile(t, img) {
+  if (tileCache.has(t)) tileCache.delete(t);
+  tileCache.set(t, img);
+  var curTile = Math.floor(targetIdx / PER_TILE);
+  if (tileCache.size > MAX_TILES) {
+   tileCache.forEach(function (val, key) {
+    if (tileCache.size <= MAX_TILES) return;
+    if (PINNED_TILES[key] || Math.abs(key - curTile) <= 2) return;
+    tileCache.delete(key);
+    val.onload = null;
+    val.onerror = null;
+    val.src = '';
+   });
   }
  }
 
- // WebP 分块二进制缓存 + 三级容错解码（兼容 iOS Safari 与安卓微信 X5 WebView）+ LRU 显存回收
- const blobs = new Array(TOTAL).fill(null);
- const chunkState = new Array(CHUNKS).fill(0); // 0=idle, 1=loading, 2=done
- const decoded = new Map();
- const inflight = new Set();
- const MAX_CACHE = portrait ? 40 : 80;
- const MAX_INFLIGHT = 4;
- // 0 = createImageBitmap, 1 = ObjectURL + Image, 2 = DataURL + Image (兜底安卓微信 X5)
- let decodeMode = typeof createImageBitmap === 'function' ? 0 : 1;
+ var W = 0, H = 0, dw = 0, dh = 0, dx = 0, dy = 0;
+ var lastDrawnIdx = -1;
+ var needsDraw = true;
+ var canvasShown = false;
 
- let loadedChunks = 0;
- let loadingDismissed = false;
- let targetIdx = HOLD_FRAMES[0];
- let scrollDir = 1;
+ function drawFrameFromTile(img, idx) {
+  if (!img || !img.naturalWidth || !W || !H) return false;
+  var k = idx % PER_TILE;
+  var sx = (k % COLS) * FW;
+  var sy = Math.floor(k / COLS) * FH;
+  ctx.drawImage(img, sx, sy, FW, FH, dx, dy, dw, dh);
+  if (!canvasShown) {
+   canvasShown = true;
+   cv.classList.add('on');
+   setTimeout(function () { posterEl.style.display = 'none'; }, 260);
+  }
+  return true;
+ }
 
- function findNearestDecoded(idx) {
-  const exact = decoded.get(idx);
-  if (exact) return { idx, bmp: exact };
-  for (let d = 1; d <= 12; d++) {
-   const a = idx - d, b = idx + d;
-   if (a >= 0 && decoded.has(a)) return { idx: a, bmp: decoded.get(a) };
-   if (b < TOTAL && decoded.has(b)) return { idx: b, bmp: decoded.get(b) };
+ function findNearestFrame(idx) {
+  var t0 = Math.floor(idx / PER_TILE);
+  if (tileCache.has(t0)) return { idx: idx, img: tileCache.get(t0), tile: t0 };
+  for (var d = 1; d <= 18; d++) {
+   var a = idx - d;
+   if (a >= 0) {
+    var ta = Math.floor(a / PER_TILE);
+    if (tileCache.has(ta)) return { idx: a, img: tileCache.get(ta), tile: ta };
+   }
+   var b = idx + d;
+   if (b < TOTAL) {
+    var tb = Math.floor(b / PER_TILE);
+    if (tileCache.has(tb)) return { idx: b, img: tileCache.get(tb), tile: tb };
+   }
   }
   return null;
  }
 
  function updateLayout() {
-  const rect = mediaEl.getBoundingClientRect();
-  const cssW = Math.max(1, rect.width || window.innerWidth);
-  const cssH = Math.max(1, rect.height || window.innerHeight);
-  const dpr = Math.min(window.devicePixelRatio || 1, portrait ? 3 : 2.5);
-  const nw = Math.max(1, Math.round(cssW * dpr));
-  const nh = Math.max(1, Math.round(cssH * dpr));
+  var rect = mediaEl.getBoundingClientRect();
+  var cssW = Math.max(1, rect.width || window.innerWidth);
+  var cssH = Math.max(1, rect.height || window.innerHeight);
+  var dpr = Math.min(window.devicePixelRatio || 1, portrait ? 3 : 2.5);
+  var nw = Math.max(1, Math.round(cssW * dpr));
+  var nh = Math.max(1, Math.round(cssH * dpr));
   maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
 
   if (nw !== W || nh !== H) {
    W = cv.width = nw;
    H = cv.height = nh;
-   const scale = Math.max(W / FW, H / FH);
+   var scale = Math.max(W / FW, H / FH);
    dw = FW * scale;
    dh = FH * scale;
    dx = (W - dw) * 0.5;
@@ -218,241 +270,155 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    ctx.imageSmoothingQuality = 'high';
    ctx.fillStyle = '#f3e9d2';
    ctx.fillRect(0, 0, W, H);
-   const hit = lastDrawnIdx >= 0 ? findNearestDecoded(lastDrawnIdx) : null;
-   if (hit) drawImageCover(hit.bmp);
+   if (lastDrawnIdx >= 0) {
+    var hit = findNearestFrame(lastDrawnIdx);
+    if (hit) drawFrameFromTile(hit.img, hit.idx);
+   }
    needsDraw = true;
   }
  }
 
- function dismissLoading() {
-  if (loadingDismissed) return;
-  loadingDismissed = true;
-  bar.style.width = '100%';
-  loading.style.opacity = '0';
-  setTimeout(() => loading.remove(), 500);
- }
-
- function touchCache(idx, bmp) {
-  if (decoded.has(idx)) decoded.delete(idx);
-  decoded.set(idx, bmp);
-  if (decoded.size > MAX_CACHE) {
-   for (const [k, v] of decoded) {
-    if (decoded.size <= MAX_CACHE) break;
-    if (PINNED.has(k) || Math.abs(k - targetIdx) <= 6) continue;
-    decoded.delete(k);
-    if (v && typeof v.close === 'function') v.close();
-   }
+ var priorityQueue = [];
+ function loadTile(t, retry) {
+  if (t < 0 || t >= TILES || tileCache.has(t) || tileLoading[t]) return;
+  tileLoading[t] = true;
+  inflight++;
+  var img = new Image();
+  var settled = false;
+  function settle() {
+   if (settled) return false;
+   settled = true;
+   img.onload = null;
+   img.onerror = null;
+   delete tileLoading[t];
+   inflight = Math.max(0, inflight - 1);
+   return true;
   }
- }
-
- function loadImgSrc(src, revoke) {
-  return new Promise((resolve, reject) => {
-   const img = new Image();
-   img.onload = () => {
-    if (revoke) URL.revokeObjectURL(src);
-    if (img.naturalWidth > 0) resolve(img);
-    else reject(new Error('empty img'));
-   };
-   img.onerror = e => {
-    if (revoke) URL.revokeObjectURL(src);
-    reject(e);
-   };
-   img.src = src;
-  });
- }
-
- function decodeWithObjectURL(blob) {
-  const url = URL.createObjectURL(blob);
-  return loadImgSrc(url, true);
- }
-
- function decodeWithDataURL(blob) {
-  return new Promise((resolve, reject) => {
-   const fr = new FileReader();
-   fr.onload = () => loadImgSrc(fr.result, false).then(resolve, reject);
-   fr.onerror = reject;
-   fr.readAsDataURL(blob);
-  });
- }
-
- async function decodeBlob(blob) {
-  if (decodeMode === 0) {
-   try {
-    const bmp = await createImageBitmap(blob);
-    if (bmp && bmp.width > 0) return bmp;
-    if (bmp && typeof bmp.close === 'function') bmp.close();
-   } catch (e) {}
-   decodeMode = 1;
-  }
-  if (decodeMode === 1) {
-   try {
-    return await decodeWithObjectURL(blob);
-   } catch (e) {}
-   decodeMode = 2;
-  }
-  return decodeWithDataURL(blob);
- }
-
- function pumpDecode() {
-  if (inflight.size >= MAX_INFLIGHT) return;
-  const candidates = [];
-  const push = idx => {
-   if (idx >= 0 && idx < TOTAL && blobs[idx] && !decoded.has(idx) && !inflight.has(idx)) {
-    candidates.push(idx);
-   }
-  };
-  push(targetIdx);
-  for (let d = 1; d <= 14; d++) {
-   push(targetIdx + d * scrollDir);
-   if (d <= 6) push(targetIdx - d * scrollDir);
-  }
-  for (const h of HOLD_FRAMES) push(h);
-
-  for (let i = 0; i < candidates.length && inflight.size < MAX_INFLIGHT; i++) {
-   const idx = candidates[i];
-   if (inflight.has(idx)) continue;
-   inflight.add(idx);
-   decodeBlob(blobs[idx]).then(bmp => {
-    inflight.delete(idx);
-    touchCache(idx, bmp);
-    if (idx === targetIdx || lastDrawnIdx < 0 || Math.abs(idx - targetIdx) < Math.abs(lastDrawnIdx - targetIdx)) {
-     needsDraw = true;
+  img.onload = function () {
+   if (!settle()) return;
+   touchTile(t, img);
+   if (!tileSeen[t]) {
+    tileSeen[t] = true;
+    seenCount++;
+    if (!loadingDismissed) {
+     bar.style.width = Math.min(100, (seenCount / 2) * 100) + '%';
     }
-    if (idx === HOLD_FRAMES[0] && chunkState[0] === 2) dismissLoading();
-    pumpDecode();
-   }).catch(() => {
-    inflight.delete(idx);
-    pumpDecode();
-   });
+    bgbar.style.width = ((seenCount / TILES) * 100) + '%';
+    if (seenCount >= TILES) {
+     setTimeout(function () { bgbar.style.opacity = '0'; }, 350);
+    }
+   }
+   if (t === 0 || seenCount >= 2) dismissLoading();
+   if (Math.floor(targetIdx / PER_TILE) === t || lastDrawnIdx < 0) needsDraw = true;
+   pumpLoad();
+  };
+  img.onerror = function () {
+   if (!settle()) return;
+   if ((retry || 0) < 3) {
+    setTimeout(function () {
+     priorityQueue.unshift(t);
+     pumpLoad();
+    }, 900 * ((retry || 0) + 1));
+   }
+   pumpLoad();
+  };
+  img.src = tileUrl(t);
+ }
+
+ // 按当前位置优先加载：先当前帧及前进方向，再 6 个关键定帧，再全量后台预热
+ var bgCursor = 0;
+ function pumpLoad() {
+  if (inflight >= MAX_CONCURRENT) return;
+  var curT = Math.floor(targetIdx / PER_TILE);
+  var wanted = [];
+  var added = {};
+  function add(t) {
+   if (t >= 0 && t < TILES && !added[t] && !tileCache.has(t) && !tileLoading[t]) {
+    added[t] = true;
+    wanted.push(t);
+   }
+  }
+  add(curT);
+  for (var d = 1; d <= 3; d++) {
+   add(curT + d * scrollDir);
+   if (d <= 1) add(curT - d * scrollDir);
+  }
+  while (priorityQueue.length && wanted.length < 10) {
+   add(priorityQueue.shift());
+  }
+  HOLD_FRAMES.forEach(function (f) { add(Math.floor(f / PER_TILE)); });
+  if (!anim && seenCount < TILES) {
+   for (var step = 0; step < TILES && wanted.length < MAX_CONCURRENT + 1; step++) {
+    var cand = (bgCursor + step) % TILES;
+    if (!tileSeen[cand]) add(cand);
+   }
+   bgCursor = (bgCursor + 1) % TILES;
+  }
+
+  for (var i = 0; i < wanted.length && inflight < MAX_CONCURRENT; i++) {
+   loadTile(wanted[i], 0);
   }
  }
 
- // 使用 XHR ArrayBuffer：兼容全部安卓微信 X5 与 iOS WKWebView，无 ReadableStream 兼容风险
- function xhrArrayBuffer(url, onProgress) {
-  return new Promise((resolve, reject) => {
-   const xhr = new XMLHttpRequest();
-   xhr.open('GET', url, true);
-   xhr.responseType = 'arraybuffer';
-   xhr.timeout = 25000;
-   if (onProgress) {
-    xhr.onprogress = e => {
-     if (e.lengthComputable && e.total > 0) onProgress(e.loaded / e.total);
-    };
-   }
-   xhr.onload = () => {
-    if (xhr.status >= 200 && xhr.status < 300 && xhr.response) resolve(xhr.response);
-    else reject(new Error('HTTP ' + xhr.status));
-   };
-   xhr.onerror = () => reject(new Error('Network error'));
-   xhr.ontimeout = () => reject(new Error('Timeout'));
-   xhr.send();
-  });
+ function requestRange(f1, f2) {
+  var t1 = Math.max(0, Math.floor(Math.min(f1, f2) / PER_TILE));
+  var t2 = Math.min(TILES - 1, Math.floor(Math.max(f1, f2) / PER_TILE));
+  if (f2 >= f1) {
+   for (var t = t1; t <= t2; t++) priorityQueue.push(t);
+  } else {
+   for (var t = t2; t >= t1; t--) priorityQueue.push(t);
+  }
+  pumpLoad();
  }
 
- async function fetchChunk(c, retry = 0) {
-  if (c < 0 || c >= CHUNKS || chunkState[c] !== 0) return;
-  chunkState[c] = 1;
-  try {
-   const buf = await xhrArrayBuffer(
-    `${DIR}/chunk-${c}.bin?v=3`,
-    c === 0 ? p => {
-     if (!loadingDismissed) bar.style.width = Math.min(95, p * 95) + '%';
-    } : null
-   );
-
-   const view = new DataView(buf);
-   const count = view.getUint32(0, true);
-   const start = c * PER_CHUNK;
-   let off = 4 + count * 4;
-   for (let j = 0; j < count; j++) {
-    const len = view.getUint32(4 + j * 4, true);
-    // 用 buf.slice 生成独立字节片段，规避部分安卓 WebView 对共享 ArrayBuffer 视图构造 Blob 的 bug
-    blobs[start + j] = new Blob([buf.slice(off, off + len)], { type: 'image/webp' });
-    off += len;
-   }
-   chunkState[c] = 2;
-   loadedChunks++;
-   bgbar.style.width = ((loadedChunks / CHUNKS) * 100) + '%';
-   if (loadedChunks >= CHUNKS) {
-    setTimeout(() => { bgbar.style.opacity = '0'; }, 350);
-   }
-   pumpDecode();
-   if (c === 0) setTimeout(dismissLoading, 300);
-  } catch (e) {
-   chunkState[c] = 0;
-   if (retry < 5) setTimeout(() => fetchChunk(c, retry + 1), 1000 * (retry + 1));
-  }
- }
-
- function ensureChunksRange(f1, f2) {
-  const c1 = Math.max(0, Math.floor(Math.min(f1, f2) / PER_CHUNK));
-  const c2 = Math.min(CHUNKS - 1, Math.floor(Math.max(f1, f2) / PER_CHUNK));
-  for (let c = c1; c <= c2; c++) {
-   if (chunkState[c] === 0) fetchChunk(c);
-  }
- }
-
- // 先快速加载第 0 块进入交互，再后台并发拉取其余分块
- (async () => {
-  await fetchChunk(0);
-  let next = 1;
-  async function worker() {
-   while (next < CHUNKS) {
-    const c = next++;
-    if (chunkState[c] === 0) await fetchChunk(c);
-   }
-  }
-  await Promise.all([worker(), worker()]);
- })();
- setTimeout(dismissLoading, 6000);
-
- // 桌面滚动进度 → 帧索引：在每个定帧点位留 14% 舒缓停顿，中间 72% 行程柔和过渡
+ // 桌面滚动进度 → 帧索引：定帧处柔和停顿 14%，中间 72% 舒缓过渡
  function frameFor(p) {
-  const n = HOLD_FRAMES.length - 1;
-  const seg = Math.min(n - 1e-6, Math.max(0, p * n));
-  const i = Math.floor(seg);
-  const f = seg - i;
-  const dwell = 0.14;
+  var n = HOLD_FRAMES.length - 1;
+  var seg = Math.min(n - 1e-6, Math.max(0, p * n));
+  var i = Math.floor(seg);
+  var f = seg - i;
+  var dwell = 0.14;
   if (f <= dwell) return HOLD_FRAMES[i];
   if (f >= 1 - dwell) return HOLD_FRAMES[i + 1];
-  const u = (f - dwell) / (1 - 2 * dwell);
-  const e = u * u * (3 - 2 * u);
+  var u = (f - dwell) / (1 - 2 * dwell);
+  var e = u * u * (3 - 2 * u);
   return HOLD_FRAMES[i] + (HOLD_FRAMES[i + 1] - HOLD_FRAMES[i]) * e;
  }
 
- let lastCi = -1;
- let lastDot = -1;
- let lastHint = -1;
+ var lastCi = -1;
+ var lastDot = -1;
+ var lastHint = -1;
  function setCaption(ci) {
   if (ci === lastCi) return;
   lastCi = ci;
-  capEls.forEach((e, i) => e.classList.toggle('on', i === ci));
+  capEls.forEach(function (e, i) { e.classList.toggle('on', i === ci); });
  }
  function setDot(ci) {
   if (ci === lastDot) return;
   lastDot = ci;
-  dotEls.forEach((e, i) => e.classList.toggle('on', i === ci));
+  dotEls.forEach(function (e, i) { e.classList.toggle('on', i === ci); });
  }
  function setHint(visible) {
-  const ho = visible ? 0.85 : 0;
+  var ho = visible ? 0.85 : 0;
   if (ho === lastHint) return;
   lastHint = ho;
   hintEl.style.opacity = ho;
+  hintEl.style.pointerEvents = visible ? 'auto' : 'none';
  }
 
- // 手机竖屏：单次滑动自动完整播放当前环节 → 下一环节，绝不卡在中间
- let activeChapter = 0;
- let anim = null; // { fromF, toF, elapsed, dur, targetCi }
- let curF = HOLD_FRAMES[0];
+ // 手机竖屏：单次滑动自动完整播放一整个环节，绝不卡在中间
+ var activeChapter = 0;
+ var anim = null;
+ var curF = HOLD_FRAMES[0];
 
  function goChapter(nextCi) {
-  const ci = Math.max(0, Math.min(chapters.length - 1, nextCi));
+  var ci = Math.max(0, Math.min(chapters.length - 1, nextCi));
   if (ci === activeChapter && !anim) return;
   activeChapter = ci;
-  const toF = HOLD_FRAMES[ci];
-  const dist = Math.abs(toF - curF);
+  var toF = HOLD_FRAMES[ci];
+  var dist = Math.abs(toF - curF);
   scrollDir = toF >= curF ? 1 : -1;
-  ensureChunksRange(curF, toF);
+  requestRange(curF, toF);
   setDot(ci);
   setHint(ci === 0);
   if (dist < 0.5) {
@@ -461,74 +427,75 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    setCaption(ci);
    return;
   }
-  const dur = Math.max(0.6, Math.min(2.4, dist / 24));
-  anim = { fromF: curF, toF, elapsed: 0, dur, targetCi: ci };
+  var dur = Math.max(0.6, Math.min(2.4, dist / 24));
+  anim = { fromF: curF, toF: toF, elapsed: 0, wait: 0, waitedTile: -1, dur: dur, targetCi: ci };
  }
 
  if (portrait) {
-  let startY = 0, startX = 0, tracking = false, triggered = false;
-  window.addEventListener('touchstart', e => {
-   if (e.target && e.target.closest && e.target.closest('#dots')) {
-    tracking = false;
-    return;
+  var startY = 0, startX = 0, tracking = false, triggered = false;
+  document.addEventListener('touchstart', function (e) {
+   if (!e.touches || !e.touches.length) return;
+   var el = e.target;
+   while (el && el !== document) {
+    if (el.id === 'dots' || el.id === 'hint') { tracking = false; return; }
+    el = el.parentNode;
    }
-   const t = e.touches[0];
-   startY = t.clientY;
-   startX = t.clientX;
+   startY = e.touches[0].clientY;
+   startX = e.touches[0].clientX;
    tracking = true;
    triggered = false;
   }, { passive: true });
 
-  window.addEventListener('touchmove', e => {
-   if (!tracking) return;
-   e.preventDefault();
+  document.addEventListener('touchmove', function (e) {
+   if (!tracking || !e.touches || !e.touches.length) return;
+   if (e.cancelable) e.preventDefault();
    if (triggered) return;
-   const t = e.touches[0];
-   const dy = startY - t.clientY;
-   const dx = startX - t.clientX;
-   if (Math.abs(dy) >= 38 && Math.abs(dy) > Math.abs(dx)) {
+   var dy = startY - e.touches[0].clientY;
+   var dx = startX - e.touches[0].clientX;
+   if (Math.abs(dy) >= 34 && Math.abs(dy) > Math.abs(dx)) {
     triggered = true;
     goChapter(activeChapter + (dy > 0 ? 1 : -1));
    }
   }, { passive: false });
 
-  window.addEventListener('touchend', e => {
+  document.addEventListener('touchend', function (e) {
    if (!tracking) return;
    tracking = false;
-   if (triggered) return;
-   const t = e.changedTouches[0];
-   const dy = startY - t.clientY;
-   const dx = startX - t.clientX;
-   if (Math.abs(dy) >= 22 && Math.abs(dy) > Math.abs(dx)) {
+   if (triggered || !e.changedTouches || !e.changedTouches.length) return;
+   var dy = startY - e.changedTouches[0].clientY;
+   var dx = startX - e.changedTouches[0].clientX;
+   if (Math.abs(dy) >= 20 && Math.abs(dy) > Math.abs(dx)) {
     goChapter(activeChapter + (dy > 0 ? 1 : -1));
    }
   }, { passive: true });
 
-  let lastWheelAt = 0;
-  window.addEventListener('wheel', e => {
-   e.preventDefault();
-   const now = performance.now();
+  document.addEventListener('touchcancel', function () { tracking = false; }, { passive: true });
+
+  var lastWheelAt = 0;
+  window.addEventListener('wheel', function (e) {
+   if (e.cancelable) e.preventDefault();
+   var now = performance.now();
    if (now - lastWheelAt < 420 || Math.abs(e.deltaY) < 10) return;
    lastWheelAt = now;
    goChapter(activeChapter + (e.deltaY > 0 ? 1 : -1));
   }, { passive: false });
  }
 
- let scrollPos = window.scrollY || 0;
+ var scrollPos = window.scrollY || 0;
  if (!portrait) {
-  window.addEventListener('scroll', () => {
+  window.addEventListener('scroll', function () {
    scrollPos = window.scrollY || 0;
   }, { passive: true });
  }
 
- window.addEventListener('keydown', e => {
+ window.addEventListener('keydown', function (e) {
   if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
    e.preventDefault();
    if (portrait) {
     goChapter(activeChapter + 1);
    } else {
-    const cur = Math.round((scrollPos / maxScroll) * (chapters.length - 1));
-    const next = Math.min(chapters.length - 1, cur + 1);
+    var cur = Math.round((scrollPos / maxScroll) * (chapters.length - 1));
+    var next = Math.min(chapters.length - 1, cur + 1);
     window.scrollTo({ top: (next / (chapters.length - 1)) * maxScroll, behavior: 'smooth' });
    }
   } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
@@ -536,62 +503,73 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    if (portrait) {
     goChapter(activeChapter - 1);
    } else {
-    const cur = Math.round((scrollPos / maxScroll) * (chapters.length - 1));
-    const prev = Math.max(0, cur - 1);
+    var cur2 = Math.round((scrollPos / maxScroll) * (chapters.length - 1));
+    var prev = Math.max(0, cur2 - 1);
     window.scrollTo({ top: (prev / (chapters.length - 1)) * maxScroll, behavior: 'smooth' });
    }
   }
  });
 
- let rsTimer;
- window.addEventListener('resize', () => {
+ var rsTimer;
+ window.addEventListener('resize', function () {
   clearTimeout(rsTimer);
   rsTimer = setTimeout(updateLayout, 100);
  });
- window.addEventListener('orientationchange', () => setTimeout(() => location.reload(), 260));
- updateLayout();
+ window.addEventListener('orientationchange', function () {
+  setTimeout(function () { location.reload(); }, 260);
+ });
 
+ updateLayout();
  if (portrait) {
   setCaption(0);
   setDot(0);
   setHint(true);
  } else {
-  const initP = Math.min(1, Math.max(0, scrollPos / maxScroll));
+  var initP = Math.min(1, Math.max(0, scrollPos / maxScroll));
   curF = frameFor(initP);
   targetIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
  }
 
- let lastNow = performance.now();
+ // 启动加载：先首块 + 第一章路径，保证 1 秒内可滑
+ requestRange(HOLD_FRAMES[0], HOLD_FRAMES[1]);
+ setTimeout(dismissLoading, 3500);
 
+ var lastNow = performance.now();
  function loop(now) {
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+  var dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
   lastNow = now;
 
   if (portrait) {
    if (anim) {
-    const lo = Math.round(Math.min(anim.fromF, anim.toF));
-    const hi = Math.round(Math.max(anim.fromF, anim.toF));
-    const nextStepIdx = Math.min(hi, Math.max(lo, Math.round(curF + scrollDir)));
-    const nextChunk = Math.floor(nextStepIdx / PER_CHUNK);
-    if (chunkState[nextChunk] === 2 || blobs[nextStepIdx]) {
+    var lo = Math.round(Math.min(anim.fromF, anim.toF));
+    var hi = Math.round(Math.max(anim.fromF, anim.toF));
+    var nextStepIdx = Math.min(hi, Math.max(lo, Math.round(curF + scrollDir)));
+    var nextTile = Math.floor(nextStepIdx / PER_TILE);
+    if (tileCache.has(nextTile) || anim.waitedTile === nextTile) {
      anim.elapsed += dt;
-    } else if (chunkState[nextChunk] === 0) {
-     fetchChunk(nextChunk);
+    } else if (anim.wait < 0.25) {
+     anim.wait += dt;
+     if (!tileLoading[nextTile]) loadTile(nextTile, 0);
+    } else {
+     anim.waitedTile = nextTile;
+     anim.wait = 0;
+     anim.elapsed += dt;
     }
-    const u = Math.min(1, anim.elapsed / anim.dur);
-    const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) * 0.5;
+    var u = Math.min(1, anim.elapsed / anim.dur);
+    var ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) * 0.5;
     curF = anim.fromF + (anim.toF - anim.fromF) * ease;
-    if (u >= 0.45) setCaption(anim.targetCi);
+    if (u >= 0.4) setCaption(anim.targetCi);
     if (u >= 1) {
      curF = anim.toF;
      setCaption(anim.targetCi);
      anim = null;
+     pumpLoad();
     }
    }
   } else {
-   const p = Math.min(1, Math.max(0, scrollPos / maxScroll));
-   const targetF = frameFor(p);
-   const diff = targetF - curF;
+   var p = Math.min(1, Math.max(0, scrollPos / maxScroll));
+   var targetF = frameFor(p);
+   var diff = targetF - curF;
 
    if (Math.abs(diff) > 0.02) {
     scrollDir = diff > 0 ? 1 : -1;
@@ -599,27 +577,25 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
     if (Math.abs(targetF - curF) < 0.04) curF = targetF;
    }
 
-   const ci = Math.min(chapters.length - 1, Math.round(p * (chapters.length - 1)));
+   var ci = Math.min(chapters.length - 1, Math.round(p * (chapters.length - 1)));
    setCaption(ci);
    setDot(ci);
    setHint(p <= 0.02);
   }
 
-  const desiredIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
+  var desiredIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
   if (desiredIdx !== targetIdx) {
    targetIdx = desiredIdx;
    needsDraw = true;
-   const needChunk = Math.floor(targetIdx / PER_CHUNK);
-   if (chunkState[needChunk] === 0) fetchChunk(needChunk);
-   pumpDecode();
+   pumpLoad();
   }
 
   if (needsDraw) {
-   const hit = findNearestDecoded(targetIdx);
+   var hit = findNearestFrame(targetIdx);
    if (hit) {
     if (hit.idx !== lastDrawnIdx || hit.idx === targetIdx) {
-     touchCache(hit.idx, hit.bmp);
-     drawImageCover(hit.bmp);
+     touchTile(hit.tile, hit.img);
+     drawFrameFromTile(hit.img, hit.idx);
      lastDrawnIdx = hit.idx;
     }
     if (hit.idx === targetIdx) needsDraw = false;
