@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>图图表情包（无字动态版）</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23f3e9d2'/><circle cx='20' cy='24' r='6' fill='%23e08a3c'/><circle cx='32' cy='18' r='6' fill='%235b4632'/><circle cx='44' cy='24' r='6' fill='%23e08a3c'/><ellipse cx='32' cy='40' rx='14' ry='11' fill='%235b4632'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+ background:#f3e9d2;
+ color:#5b4632;
+ font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+ min-height:100vh;
+ padding:24px 16px calc(36px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:860px;margin:0 auto}
+header{text-align:center;margin-bottom:20px}
+h1{
+ font-family:'ZCOOL KuaiLe','PingFang SC',sans-serif;
+ font-size:clamp(28px,7vw,44px);
+ font-weight:400;
+ color:#5b4632;
+ text-shadow:0 2px 0 rgba(255,255,255,.55);
+}
+.sub{margin-top:8px;font-size:14px;line-height:1.6;color:#7a6047}
+.actions{
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:10px;
+ margin:16px 0 22px;
+}
+.btn{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:10px 18px;
+ border-radius:999px;
+ text-decoration:none;
+ font-size:14px;
+ font-weight:600;
+ transition:transform .15s ease,opacity .15s ease;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:#e08a3c;color:#fff;box-shadow:0 3px 10px rgba(224,138,60,.28)}
+.btn-ghost{background:rgba(255,255,255,.65);color:#5b4632;border:1.5px solid rgba(91,70,50,.22)}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:14px;
+}
+@media (max-width:600px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+.card{
+ background:rgba(255,252,245,.88);
+ border:1.5px solid rgba(91,70,50,.12);
+ border-radius:16px;
+ padding:10px;
+ box-shadow:0 4px 14px rgba(91,70,50,.06);
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+}
+.thumb{
+ width:100%;
+ aspect-ratio:1/1;
+ border-radius:12px;
+ overflow:hidden;
+ background:#efe3c8;
+}
+.thumb img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ display:block;
+ -webkit-touch-callout:default;
+ user-select:auto;
+}
+.meta{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:6px;
+ padding:0 2px;
+}
+.name{font-size:14px;font-weight:600;color:#5b4632}
+.size{font-size:12px;color:#8e7358}
+.dl{
+ display:block;
+ text-align:center;
+ padding:6px 0;
+ border-radius:10px;
+ background:rgba(224,138,60,.14);
+ color:#b45d14;
+ text-decoration:none;
+ font-size:13px;
+ font-weight:600;
+}
+.tip{
+ margin-top:22px;
+ text-align:center;
+ font-size:13px;
+ line-height:1.7;
+ color:#856a4f;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <h1>图图动态表情包 · 无字版</h1>
+  <p class="sub">共 9 张高清动图 GIF（单张均 &lt; 1MB，可直接添加为微信表情）<br>手机微信内<strong>长按任意动图</strong> → 选择「添加到表情」或「保存到手机」</p>
+  <div class="actions">
+   <a class="btn btn-primary" href="stickers/tutu-stickers-notext.zip?v=1" download="tutu-stickers-notext.zip">打包下载全部 9 张 (.zip)</a>
+   <a class="btn btn-ghost" href="./">← 返回图图绘本</a>
+  </div>
+ </header>
+
+ <main class="grid" id="grid"></main>
+
+ <p class="tip">小提示：如果微信长按未弹出「添加到表情」，先点「保存到手机」，再在微信聊天 → 表情面板 → 爱心 → 「+」里选中刚保存的 GIF 导入即可。</p>
+</div>
+<script>
+(function () {
+ var items = [
+  { file: '01_wake.gif',      name: '01 睡醒睁眼',     size: '642 KB' },
+  { file: '02_yawn.gif',      name: '02 伸懒腰打哈欠', size: '740 KB' },
+  { file: '03_trot.gif',      name: '03 小跑过来',     size: '752 KB' },
+  { file: '04_wave.gif',      name: '04 挥爪打招呼',   size: '899 KB' },
+  { file: '05_butterfly.gif', name: '05 扑蝴蝶',       size: '657 KB' },
+  { file: '06_belly.gif',     name: '06 翻肚皮躺平',   size: '644 KB' },
+  { file: '07_paw.gif',       name: '07 肉垫拍拍屏',   size: '619 KB' },
+  { file: '08_walkaway.gif',  name: '08 转身甩尾溜走', size: '661 KB' },
+  { file: '09_sleep.gif',     name: '09 回垫子睡觉',   size: '737 KB' }
+ ];
+ var grid = document.getElementById('grid');
+ items.forEach(function (it) {
+  var src = 'stickers/' + it.file + '?v=1';
+  var card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML =
+   '<div class="thumb"><img src="' + src + '" alt="' + it.name + '" loading="eager"></div>' +
+   '<div class="meta"><span class="name">' + it.name + '</span><span class="size">' + it.size + '</span></div>' +
+   '<a class="dl" href="' + src + '" download="' + it.file + '">下载单张 GIF</a>';
+  grid.appendChild(card);
+ });
+})();
+</script>
+</body>
+</html>
