@@ -87,6 +87,7 @@ function resize(){
  const dpr=Math.min(devicePixelRatio||1,portrait?1.5:1.75);
  W=cv.width=Math.round(innerWidth*dpr);H=cv.height=Math.round(innerHeight*dpr);
  const scale=Math.max(W/FW,H/FH);dw=FW*scale;dh=FH*scale;dx=(W-dw)/2;dy=(H-dh)/2;
+ ctx.fillStyle='#f3e9d2';ctx.fillRect(0,0,W,H);
  lastDrawn=-1;
 }
 let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(resize,120);});
