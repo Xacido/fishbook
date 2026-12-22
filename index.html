@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-ver="v6">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -15,11 +15,16 @@ html{scrollbar-width:none}
 ::-webkit-scrollbar{display:none}
 body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;overflow-x:hidden;touch-action:pan-y}
 #stage{position:fixed;top:0;left:0;width:100%;height:100%;overflow:hidden;background:#f3e9d2}
-#media{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
-#poster,#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#media{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;overflow:hidden}
+#poster,#cv,#vid{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
 #poster{z-index:0;object-fit:cover}
 #cv{z-index:1;opacity:0;transition:opacity .25s ease}
 #cv.on{opacity:1}
+#vid{z-index:1;display:none;object-fit:cover;pointer-events:none;opacity:0;transition:opacity .2s ease;background:#f3e9d2}
+#vid.show{display:block}
+#vid.on{opacity:1}
+#vid.dim{opacity:.68}
+#vid::-webkit-media-controls,#vid::-webkit-media-controls-enclosure,#vid::-webkit-media-controls-panel,#vid::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none!important;opacity:0!important}
 #feather{display:none}
 .chapter{position:relative;height:240vh;height:240svh}
 .caption{position:fixed;left:6vw;top:8vh;top:8svh;z-index:3;pointer-events:none;opacity:0;transform:translate3d(0,10px,0);transition:opacity .45s ease,transform .45s ease;will-change:opacity,transform;color:#5b4632}
@@ -31,29 +36,36 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 #bar{width:min(320px,70vw);height:10px;border:2px solid #5b4632;border-radius:6px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#e08a3c;transition:width .18s linear}
 #bgbar{position:fixed;top:0;left:0;height:3px;width:0;background:#e08a3c;opacity:.7;z-index:5;pointer-events:none;transition:width .25s ease,opacity .5s ease}
-#hint{position:fixed;bottom:calc(4svh + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;color:#5b4632;font-size:20px;opacity:.85;animation:bob 1.8s ease-in-out infinite;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.4);transition:opacity .35s ease;cursor:pointer;user-select:none}
+#hint{position:fixed;bottom:calc(4vh + env(safe-area-inset-bottom));bottom:calc(4svh + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;color:#5b4632;font-size:20px;opacity:.85;animation:bob 1.8s ease-in-out infinite;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.4);transition:opacity .35s ease;cursor:pointer;user-select:none}
 @keyframes bob{0%,100%{transform:translate3d(-50%,0,0)}50%{transform:translate3d(-50%,8px,0)}}
 #dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:12px}
 #dots button{width:11px;height:11px;border-radius:50%;border:2px solid #5b4632;background:transparent;cursor:pointer;padding:0;transition:background .25s,transform .25s}
 #dots button.on{background:#e08a3c;transform:scale(1.18)}
+#dbg{display:none;position:fixed;left:8px;bottom:8px;max-width:86vw;z-index:99;background:rgba(20,16,12,.82);color:#f3e9d2;font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-all}
 @media (max-aspect-ratio:3/4){
- /* 手机竖屏：单次上滑/下滑自动完整播放一个环节，禁止微信回弹 */
- html,body{height:100%;width:100%;overflow:hidden;position:fixed;touch-action:none}
- #stage{touch-action:none}
+ /* 手机竖屏：单次上滑/下滑自动完整播放一章；采用 flex 居中替代 transform 以规避安卓 XWeb 合成层裁切 */
+ html,body{height:100%;width:100%;overflow:hidden;touch-action:none}
+ #stage{display:flex;align-items:center;justify-content:center;padding-top:4vh;touch-action:none}
  #scroll{display:none}
  #media{
-  top:52%;
+  position:relative;
+  top:auto;
+  left:auto;
+  right:auto;
   bottom:auto;
-  left:0;
-  width:100vw;
+  flex:none;
+  width:100%;
   height:100vw;
+  max-height:74vh;
   max-height:74svh;
-  transform:translateY(-50%);
  }
  #feather{
   display:block;
   position:absolute;
-  inset:-1px 0;
+  top:-1px;
+  bottom:-1px;
+  left:0;
+  right:0;
   pointer-events:none;
   z-index:2;
   background:linear-gradient(
@@ -64,13 +76,13 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    #f3e9d2 100%
   );
  }
- .caption{left:7vw;top:calc(5.5svh + env(safe-area-inset-top))}
+ .caption{left:7vw;top:calc(5.5vh + env(safe-area-inset-top));top:calc(5.5svh + env(safe-area-inset-top))}
  .caption h1{font-size:clamp(34px,10.5vw,52px)}
  .caption p{font-size:clamp(18px,5.4vw,25px)}
- .caption.low{top:auto;bottom:calc(9svh + env(safe-area-inset-bottom))}
+ .caption.low{top:auto;bottom:calc(9vh + env(safe-area-inset-bottom));bottom:calc(9svh + env(safe-area-inset-bottom))}
  #dots{right:10px;gap:10px}
  #dots button{width:9px;height:9px}
- #hint{font-size:18px;bottom:calc(3.5svh + env(safe-area-inset-bottom))}
+ #hint{font-size:18px;bottom:calc(3.5vh + env(safe-area-inset-bottom));bottom:calc(3.5svh + env(safe-area-inset-bottom))}
 }
 </style>
 </head>
@@ -80,6 +92,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 <div id="stage">
  <div id="media">
   <img id="poster" alt="图图">
+  <video id="vid" muted playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5-page" x5-video-orientation="portraint" preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate noremoteplayback"></video>
   <canvas id="cv"></canvas>
   <div id="feather"></div>
  </div>
@@ -88,13 +101,23 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
 <div id="hint">向下滚，陪我玩 ↓</div>
 <div id="dots"></div>
 <div id="scroll"></div>
+<div id="dbg"></div>
 <script>
 (function () {
+ var VER = '6';
+ var qs = location.search || '';
+ var debugOn = /[?&]debug=1(?:&|$)/.test(qs);
+ var forceEngine = (qs.match(/[?&]engine=(video|canvas)(?:&|$)/) || [])[1] || '';
+ var ua = navigator.userAgent || '';
+ var isAndroid = /Android/i.test(ua);
+ var isWeChat = /MicroMessenger/i.test(ua);
  var portrait = window.matchMedia('(max-aspect-ratio: 3/4)').matches;
+ var useVideo = portrait && (forceEngine === 'video' || (forceEngine !== 'canvas' && isAndroid));
+
  var FPS = 24;
  var TOTAL = 288;
  var COLS = 3;
- var PER_TILE = 9; // 3x3 纯 JPEG 轻量拼图（仅 32 张图，零 Blob / 零 WebP / 零 .bin 兼容问题）
+ var PER_TILE = 9;
  var TILES = 32;
  var DIR = portrait ? 'tiles-m' : 'tiles';
  var FW = portrait ? 640 : 1280;
@@ -126,10 +149,37 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
  var loading = document.getElementById('loading');
  var mediaEl = document.getElementById('media');
  var posterEl = document.getElementById('poster');
+ var vid = document.getElementById('vid');
  var cv = document.getElementById('cv');
  var ctx = cv.getContext('2d', { alpha: false });
+ var dbgEl = document.getElementById('dbg');
 
- posterEl.src = portrait ? 'poster-m.jpg' : 'poster.jpg';
+ var dbgLogs = [];
+ function dbg(msg) {
+  if (!debugOn) return;
+  var t = ((performance.now() / 1000)).toFixed(1) + 's';
+  dbgLogs.push(t + ' ' + msg);
+  if (dbgLogs.length > 6) dbgLogs.shift();
+  renderDbg();
+ }
+ function renderDbg() {
+  if (!debugOn) return;
+  var head = 'v' + VER + ' | ' + (useVideo ? 'VIDEO' : 'CANVAS') +
+   (isWeChat ? ' WX' : '') + (isAndroid ? ' AND' : '') +
+   ' | ch:' + activeChapter;
+  if (useVideo) {
+   head += ' | t:' + (vid.currentTime || 0).toFixed(2) + ' rs:' + vid.readyState +
+    (vid.paused ? ' P' : ' >') + (vid.error ? ' ERR' + vid.error.code : '');
+  } else {
+   head += ' | f:' + targetIdx + '/' + lastDrawnIdx + ' cv:' + W + 'x' + H + ' c:' + tileCache.size;
+  }
+  dbgEl.textContent = head + (dbgLogs.length ? '\n' + dbgLogs.join('\n') : '');
+ }
+ if (debugOn) {
+  dbgEl.style.display = 'block';
+ }
+
+ posterEl.src = (portrait ? 'poster-m.jpg' : 'poster.jpg') + '?v=' + VER;
 
  var maxScroll = 1;
  var capEls = [];
@@ -167,25 +217,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   hintEl.onclick = function () { goChapter(1); };
  }
 
- // 100% 原生 new Image() 加载纯 JPEG 拼图 + 滑动窗口 LRU 显存控制
- var tileCache = new Map(); // tileIdx -> HTMLImageElement
- var tileLoading = {};      // tileIdx -> true
- var tileSeen = {};         // tileIdx -> true (统计全量预热进度)
- var seenCount = 0;
- var MAX_TILES = portrait ? 12 : 20; // 手机端最多常驻 12 张 1920x1920（108 帧），稳控显存
- var MAX_CONCURRENT = 3;
- var inflight = 0;
  var loadingDismissed = false;
- var targetIdx = HOLD_FRAMES[0];
- var scrollDir = 1;
-
- function pad2(n) {
-  return n < 10 ? '0' + n : '' + n;
- }
- function tileUrl(t) {
-  return DIR + '/t_' + pad2(t + 1) + '.jpg';
- }
-
  function dismissLoading() {
   if (loadingDismissed) return;
   loadingDismissed = true;
@@ -194,6 +226,59 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   setTimeout(function () {
    if (loading.parentNode) loading.parentNode.removeChild(loading);
   }, 450);
+ }
+
+ var lastCi = -1;
+ var lastDot = -1;
+ var lastHint = -1;
+ function setCaption(ci) {
+  if (ci === lastCi) return;
+  lastCi = ci;
+  capEls.forEach(function (e, i) { e.classList.toggle('on', i === ci); });
+ }
+ function setDot(ci) {
+  if (ci === lastDot) return;
+  lastDot = ci;
+  dotEls.forEach(function (e, i) { e.classList.toggle('on', i === ci); });
+ }
+ function setHint(visible) {
+  var ho = visible ? 0.85 : 0;
+  if (ho === lastHint) return;
+  lastHint = ho;
+  hintEl.style.opacity = ho;
+  hintEl.style.pointerEvents = visible ? 'auto' : 'none';
+ }
+
+ // 共享状态
+ var activeChapter = 0;
+ var anim = null;
+ var curF = HOLD_FRAMES[0];
+ var targetIdx = HOLD_FRAMES[0];
+ var scrollDir = 1;
+
+ // ========================
+ // 路径 A：Canvas 序列帧引擎（iPhone / 桌面端 / 安卓异常兜底）
+ // ========================
+ var canvasBooted = false;
+ var tileCache = new Map();
+ var tileLoading = {};
+ var tileSeen = {};
+ var seenCount = 0;
+ var MAX_TILES = portrait ? 10 : 20;
+ var MAX_CONCURRENT = 3;
+ var inflight = 0;
+ var W = 0, H = 0, dw = 0, dh = 0, dx = 0, dy = 0;
+ var lastDrawnIdx = -1;
+ var needsDraw = true;
+ var canvasShown = false;
+ var priorityQueue = [];
+ var bgCursor = 0;
+
+ function pad2(n) {
+  return n < 10 ? '0' + n : '' + n;
+ }
+ function tileUrl(t) {
+  return DIR + '/t_' + pad2(t + 1) + '.jpg?v=' + VER;
  }
 
  function touchTile(t, img) {
@@ -211,11 +296,6 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    });
   }
  }
-
- var W = 0, H = 0, dw = 0, dh = 0, dx = 0, dy = 0;
- var lastDrawnIdx = -1;
- var needsDraw = true;
- var canvasShown = false;
 
  function drawFrameFromTile(img, idx) {
   if (!img || !img.naturalWidth || !W || !H) return false;
@@ -253,10 +333,14 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   var rect = mediaEl.getBoundingClientRect();
   var cssW = Math.max(1, rect.width || window.innerWidth);
   var cssH = Math.max(1, rect.height || window.innerHeight);
-  var dpr = Math.min(window.devicePixelRatio || 1, portrait ? 3 : 2.5);
+  maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  if (useVideo) return;
+
+  // 钳制画布实际像素不超过源图 1:1 清晰度，避免高 DPR 手机白白放大 3.5 倍像素拖垮显存
+  var maxUsefulDpr = 1 / Math.max(cssW / FW, cssH / FH);
+  var dpr = Math.min(window.devicePixelRatio || 1, portrait ? 3 : 2.5, maxUsefulDpr);
   var nw = Math.max(1, Math.round(cssW * dpr));
   var nh = Math.max(1, Math.round(cssH * dpr));
-  maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
 
   if (nw !== W || nh !== H) {
    W = cv.width = nw;
@@ -267,7 +351,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    dx = (W - dw) * 0.5;
    dy = (H - dh) * 0.5;
    ctx.imageSmoothingEnabled = true;
-   ctx.imageSmoothingQuality = 'high';
+   ctx.imageSmoothingQuality = 'medium';
    ctx.fillStyle = '#f3e9d2';
    ctx.fillRect(0, 0, W, H);
    if (lastDrawnIdx >= 0) {
@@ -278,7 +362,6 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   }
  }
 
- var priorityQueue = [];
  function loadTile(t, retry) {
   if (t < 0 || t >= TILES || tileCache.has(t) || tileLoading[t]) return;
   tileLoading[t] = true;
@@ -294,7 +377,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    inflight = Math.max(0, inflight - 1);
    return true;
   }
-  img.onload = function () {
+  function finishReady() {
    if (!settle()) return;
    touchTile(t, img);
    if (!tileSeen[t]) {
@@ -309,8 +392,16 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
     }
    }
    if (t === 0 || seenCount >= 2) dismissLoading();
-   if (Math.floor(targetIdx / PER_TILE) === t || lastDrawnIdx < 0) needsDraw = true;
+   // 只要加载到当前目标块或尚未画出精确目标帧，就立刻触发重绘，杜绝画面停留在首帧
+   if (Math.floor(targetIdx / PER_TILE) === t || lastDrawnIdx !== targetIdx) needsDraw = true;
    pumpLoad();
+  }
+  img.onload = function () {
+   if (typeof img.decode === 'function') {
+    img.decode().then(finishReady, finishReady);
+   } else {
+    finishReady();
+   }
   };
   img.onerror = function () {
    if (!settle()) return;
@@ -325,10 +416,8 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   img.src = tileUrl(t);
  }
 
- // 按当前位置优先加载：先当前帧及前进方向，再 6 个关键定帧，再全量后台预热
- var bgCursor = 0;
  function pumpLoad() {
-  if (inflight >= MAX_CONCURRENT) return;
+  if (useVideo || inflight >= MAX_CONCURRENT) return;
   var curT = Math.floor(targetIdx / PER_TILE);
   var wanted = [];
   var added = {};
@@ -361,6 +450,7 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
  }
 
  function requestRange(f1, f2) {
+  if (useVideo) return;
   var t1 = Math.max(0, Math.floor(Math.min(f1, f2) / PER_TILE));
   var t2 = Math.min(TILES - 1, Math.floor(Math.max(f1, f2) / PER_TILE));
   if (f2 >= f1) {
@@ -369,6 +459,241 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    for (var t = t2; t >= t1; t--) priorityQueue.push(t);
   }
   pumpLoad();
+ }
+
+ function bootCanvasEngine() {
+  if (canvasBooted) return;
+  canvasBooted = true;
+  cv.style.display = 'block';
+  updateLayout();
+  requestRange(HOLD_FRAMES[activeChapter], HOLD_FRAMES[Math.min(chapters.length - 1, activeChapter + 1)]);
+  setTimeout(dismissLoading, 3500);
+ }
+
+ // ========================
+ // 路径 B：安卓原生 <video> 硬件分段播放引擎
+ // ========================
+ var vidAnim = null;
+ var vidShown = false;
+ var vidPrimed = false;
+ var vidDimTimer = 0;
+
+ function showVideoLayer() {
+  if (vidShown) return;
+  vidShown = true;
+  vid.classList.add('on');
+  setTimeout(function () {
+   if (useVideo) posterEl.style.display = 'none';
+  }, 260);
+ }
+
+ function fallbackToCanvas(reason) {
+  if (!useVideo) return;
+  dbg('fallback->canvas: ' + reason);
+  useVideo = false;
+  vidAnim = null;
+  try { vid.pause(); } catch (e) {}
+  vid.classList.remove('show', 'on');
+  vid.removeAttribute('src');
+  posterEl.style.display = 'block';
+  curF = HOLD_FRAMES[activeChapter];
+  targetIdx = Math.round(curF);
+  needsDraw = true;
+  bootCanvasEngine();
+ }
+
+ function primeVideo() {
+  if (!useVideo || vidPrimed || vidAnim) return;
+  vidPrimed = true;
+  vid.muted = true;
+  try {
+   var p = vid.play();
+   if (p && typeof p.then === 'function') {
+    p.then(function () {
+     dbg('primed ok');
+     showVideoLayer();
+     dismissLoading();
+     if (!vidAnim) {
+      vid.pause();
+      try { vid.currentTime = HOLDS[activeChapter]; } catch (e) {}
+     }
+    }, function (err) {
+     vidPrimed = false;
+     dbg('prime reject:' + (err && err.name));
+    });
+   }
+  } catch (e) {
+   vidPrimed = false;
+  }
+ }
+
+ function updateVideoBufferBar() {
+  if (!useVideo || !vid.buffered || !vid.buffered.length) return;
+  var dur = vid.duration || 12;
+  var end = vid.buffered.end(vid.buffered.length - 1);
+  var pct = Math.min(100, Math.max(0, (end / dur) * 100));
+  if (!loadingDismissed) bar.style.width = Math.min(100, pct * 2) + '%';
+  bgbar.style.width = pct + '%';
+  if (pct >= 98) {
+   setTimeout(function () { bgbar.style.opacity = '0'; }, 350);
+  }
+ }
+
+ function finishVidAnim(targetCi, targetT) {
+  vidAnim = null;
+  try { vid.pause(); } catch (e) {}
+  try {
+   if (Math.abs((vid.currentTime || 0) - targetT) > 0.06) {
+    vid.currentTime = targetT;
+   }
+  } catch (e) {}
+  setCaption(targetCi);
+  dbg('hold ch' + targetCi + ' @' + (vid.currentTime || 0).toFixed(2));
+ }
+
+ function tickVideoAnim(mediaTime) {
+  if (!useVideo || !vidAnim) return;
+  var nowT = typeof mediaTime === 'number' ? mediaTime : (vid.currentTime || 0);
+  var span = Math.max(0.05, vidAnim.toT - vidAnim.fromT);
+  var u = (nowT - vidAnim.fromT) / span;
+  if (u >= 0.4) setCaption(vidAnim.targetCi);
+  if (nowT >= vidAnim.toT - 0.025 || vid.ended) {
+   finishVidAnim(vidAnim.targetCi, vidAnim.toT);
+   return;
+  }
+  // 异常检测：若在 readyState >= 2 时被系统意外暂停超过 500ms，则直接落帧不卡死
+  if (vid.paused && vid.readyState >= 2) {
+   if (performance.now() - vidAnim.startedAt > 500) {
+    dbg('paused unexpectedly -> snap');
+    finishVidAnim(vidAnim.targetCi, vidAnim.toT);
+   }
+  }
+ }
+
+ function scheduleVfc() {
+  if (!useVideo || typeof vid.requestVideoFrameCallback !== 'function') return;
+  vid.requestVideoFrameCallback(function (_now, meta) {
+   if (!useVideo) return;
+   if (vidAnim) tickVideoAnim(meta && meta.mediaTime);
+   scheduleVfc();
+  });
+ }
+
+ function bootVideoEngine() {
+  cv.style.display = 'none';
+  vid.classList.add('show');
+  vid.muted = true;
+  vid.defaultMuted = true;
+  vid.playsInline = true;
+  vid.setAttribute('muted', '');
+  vid.setAttribute('playsinline', '');
+  vid.setAttribute('webkit-playsinline', 'true');
+  vid.setAttribute('x5-playsinline', 'true');
+  vid.setAttribute('x5-video-player-type', 'h5-page');
+  vid.setAttribute('x5-video-orientation', 'portraint');
+  vid.poster = 'poster-m.jpg?v=' + VER;
+
+  vid.addEventListener('loadedmetadata', function () {
+   dbg('meta ' + vid.videoWidth + 'x' + vid.videoHeight + ' d=' + (vid.duration || 0).toFixed(1));
+   if (!vidAnim && activeChapter === 0 && (vid.currentTime || 0) < HOLDS[0]) {
+    try { vid.currentTime = HOLDS[0]; } catch (e) {}
+   }
+  });
+  vid.addEventListener('loadeddata', function () {
+   dbg('loadeddata rs=' + vid.readyState);
+   showVideoLayer();
+   dismissLoading();
+   updateVideoBufferBar();
+  });
+  vid.addEventListener('canplay', function () {
+   showVideoLayer();
+   dismissLoading();
+   updateVideoBufferBar();
+  });
+  vid.addEventListener('progress', updateVideoBufferBar);
+  vid.addEventListener('playing', function () {
+   showVideoLayer();
+   dismissLoading();
+  });
+  vid.addEventListener('ended', function () {
+   if (vidAnim) finishVidAnim(vidAnim.targetCi, vidAnim.toT);
+  });
+  vid.addEventListener('error', function () {
+   var code = vid.error ? vid.error.code : 'unknown';
+   fallbackToCanvas('video error ' + code);
+  });
+
+  vid.src = 'tutu-m-play.mp4?v=' + VER;
+  vid.load();
+  scheduleVfc();
+
+  if (typeof window.WeixinJSBridge === 'object') {
+   primeVideo();
+  } else {
+   document.addEventListener('WeixinJSBridgeReady', primeVideo, false);
+  }
+  setTimeout(dismissLoading, 2600);
+ }
+
+ function goChapterVideo(ci) {
+  var prevCi = activeChapter;
+  activeChapter = ci;
+  var toT = HOLDS[ci];
+  var curT = vid.currentTime || HOLDS[prevCi];
+  setDot(ci);
+  setHint(ci === 0);
+
+  // 正向推进（含连续上滑衔接）：直接硬件顺序播放到目标定帧
+  if (toT > curT + 0.04) {
+   // 如果之前停在定帧且时间偏差不大，不额外 seek，实现零延迟起播
+   if (!vidAnim && Math.abs(curT - HOLDS[prevCi]) > 0.35) {
+    try { vid.currentTime = HOLDS[prevCi]; curT = HOLDS[prevCi]; } catch (e) {}
+   }
+   var span = toT - curT;
+   vid.playbackRate = span > 3.2 ? Math.min(2.0, span / 2.2) : 1.0;
+   vidAnim = { fromT: curT, toT: toT, targetCi: ci, startedAt: performance.now() };
+   vid.muted = true;
+   dbg('play ' + curT.toFixed(2) + '->' + toT.toFixed(2));
+   try {
+    var pr = vid.play();
+    if (pr && typeof pr.then === 'function') {
+     pr.then(function () {
+      showVideoLayer();
+      dismissLoading();
+     }, function (err) {
+      if (err && err.name === 'AbortError') return;
+      dbg('play err:' + (err && err.name));
+      // 播放受限时至少切到目标定帧，绝不让画面冻在首帧
+      vidAnim = null;
+      try { vid.currentTime = toT; showVideoLayer(); } catch (e2) {}
+      setCaption(ci);
+     });
+    }
+   } catch (e) {
+    dbg('play throw:' + e.message);
+    vidAnim = null;
+    try { vid.currentTime = toT; showVideoLayer(); } catch (e2) {}
+    setCaption(ci);
+   }
+   return;
+  }
+
+  // 回退章节或目标就在当前点：精准 seek 到目标强制 I 帧 + 轻微淡入
+  vidAnim = null;
+  try { vid.pause(); } catch (e) {}
+  clearTimeout(vidDimTimer);
+  vid.classList.add('dim');
+  var onSeeked = function () {
+   vid.removeEventListener('seeked', onSeeked);
+   clearTimeout(vidDimTimer);
+   showVideoLayer();
+   vid.classList.remove('dim');
+  };
+  vid.addEventListener('seeked', onSeeked);
+  vidDimTimer = setTimeout(onSeeked, 200);
+  try { vid.currentTime = toT; } catch (e) {}
+  setCaption(ci);
+  dbg('seek->ch' + ci + ' @' + toT.toFixed(2));
  }
 
  // 桌面滚动进度 → 帧索引：定帧处柔和停顿 14%，中间 72% 舒缓过渡
@@ -385,34 +710,13 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   return HOLD_FRAMES[i] + (HOLD_FRAMES[i + 1] - HOLD_FRAMES[i]) * e;
  }
 
- var lastCi = -1;
- var lastDot = -1;
- var lastHint = -1;
- function setCaption(ci) {
-  if (ci === lastCi) return;
-  lastCi = ci;
-  capEls.forEach(function (e, i) { e.classList.toggle('on', i === ci); });
- }
- function setDot(ci) {
-  if (ci === lastDot) return;
-  lastDot = ci;
-  dotEls.forEach(function (e, i) { e.classList.toggle('on', i === ci); });
- }
- function setHint(visible) {
-  var ho = visible ? 0.85 : 0;
-  if (ho === lastHint) return;
-  lastHint = ho;
-  hintEl.style.opacity = ho;
-  hintEl.style.pointerEvents = visible ? 'auto' : 'none';
- }
-
- // 手机竖屏：单次滑动自动完整播放一整个环节，绝不卡在中间
- var activeChapter = 0;
- var anim = null;
- var curF = HOLD_FRAMES[0];
-
  function goChapter(nextCi) {
   var ci = Math.max(0, Math.min(chapters.length - 1, nextCi));
+  if (useVideo) {
+   if (ci === activeChapter && !vidAnim) return;
+   goChapterVideo(ci);
+   return;
+  }
   if (ci === activeChapter && !anim) return;
   activeChapter = ci;
   var toF = HOLD_FRAMES[ci];
@@ -449,7 +753,8 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   document.addEventListener('touchmove', function (e) {
    if (!tracking || !e.touches || !e.touches.length) return;
    if (e.cancelable) e.preventDefault();
-   if (triggered) return;
+   // 安卓 <video> 路径不能在 touchmove 里调 play()（不算合法用户手势），延后到 touchend 同步触发
+   if (useVideo || triggered) return;
    var dy = startY - e.touches[0].clientY;
    var dx = startX - e.touches[0].clientX;
    if (Math.abs(dy) >= 34 && Math.abs(dy) > Math.abs(dx)) {
@@ -464,8 +769,11 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
    if (triggered || !e.changedTouches || !e.changedTouches.length) return;
    var dy = startY - e.changedTouches[0].clientY;
    var dx = startX - e.changedTouches[0].clientX;
-   if (Math.abs(dy) >= 20 && Math.abs(dy) > Math.abs(dx)) {
+   var threshold = useVideo ? 24 : 20;
+   if (Math.abs(dy) >= threshold && Math.abs(dy) > Math.abs(dx)) {
     goChapter(activeChapter + (dy > 0 ? 1 : -1));
+   } else if (useVideo && !vidPrimed) {
+    primeVideo();
    }
   }, { passive: true });
 
@@ -519,89 +827,103 @@ body{background:#f3e9d2;font-family:'Ma Shan Zheng','Songti SC','STSong',serif;o
   setTimeout(function () { location.reload(); }, 260);
  });
 
- updateLayout();
  if (portrait) {
   setCaption(0);
   setDot(0);
   setHint(true);
  } else {
+  updateLayout();
   var initP = Math.min(1, Math.max(0, scrollPos / maxScroll));
   curF = frameFor(initP);
   targetIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
  }
 
- // 启动加载：先首块 + 第一章路径，保证 1 秒内可滑
- requestRange(HOLD_FRAMES[0], HOLD_FRAMES[1]);
- setTimeout(dismissLoading, 3500);
+ if (useVideo) {
+  bootVideoEngine();
+ } else {
+  bootCanvasEngine();
+ }
+ dbg('init ' + window.innerWidth + 'x' + window.innerHeight + ' dpr=' + (window.devicePixelRatio || 1));
 
  var lastNow = performance.now();
+ var dbgTick = 0;
  function loop(now) {
   var dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
   lastNow = now;
 
-  if (portrait) {
-   if (anim) {
-    var lo = Math.round(Math.min(anim.fromF, anim.toF));
-    var hi = Math.round(Math.max(anim.fromF, anim.toF));
-    var nextStepIdx = Math.min(hi, Math.max(lo, Math.round(curF + scrollDir)));
-    var nextTile = Math.floor(nextStepIdx / PER_TILE);
-    if (tileCache.has(nextTile) || anim.waitedTile === nextTile) {
-     anim.elapsed += dt;
-    } else if (anim.wait < 0.25) {
-     anim.wait += dt;
-     if (!tileLoading[nextTile]) loadTile(nextTile, 0);
-    } else {
-     anim.waitedTile = nextTile;
-     anim.wait = 0;
-     anim.elapsed += dt;
-    }
-    var u = Math.min(1, anim.elapsed / anim.dur);
-    var ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) * 0.5;
-    curF = anim.fromF + (anim.toF - anim.fromF) * ease;
-    if (u >= 0.4) setCaption(anim.targetCi);
-    if (u >= 1) {
-     curF = anim.toF;
-     setCaption(anim.targetCi);
-     anim = null;
-     pumpLoad();
-    }
-   }
+  if (useVideo) {
+   if (vidAnim) tickVideoAnim();
   } else {
-   var p = Math.min(1, Math.max(0, scrollPos / maxScroll));
-   var targetF = frameFor(p);
-   var diff = targetF - curF;
-
-   if (Math.abs(diff) > 0.02) {
-    scrollDir = diff > 0 ? 1 : -1;
-    curF += diff * (1 - Math.exp(-8.5 * dt));
-    if (Math.abs(targetF - curF) < 0.04) curF = targetF;
-   }
-
-   var ci = Math.min(chapters.length - 1, Math.round(p * (chapters.length - 1)));
-   setCaption(ci);
-   setDot(ci);
-   setHint(p <= 0.02);
-  }
-
-  var desiredIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
-  if (desiredIdx !== targetIdx) {
-   targetIdx = desiredIdx;
-   needsDraw = true;
-   pumpLoad();
-  }
-
-  if (needsDraw) {
-   var hit = findNearestFrame(targetIdx);
-   if (hit) {
-    if (hit.idx !== lastDrawnIdx || hit.idx === targetIdx) {
-     touchTile(hit.tile, hit.img);
-     drawFrameFromTile(hit.img, hit.idx);
-     lastDrawnIdx = hit.idx;
+   if (portrait) {
+    if (anim) {
+     var lo = Math.round(Math.min(anim.fromF, anim.toF));
+     var hi = Math.round(Math.max(anim.fromF, anim.toF));
+     var nextStepIdx = Math.min(hi, Math.max(lo, Math.round(curF + scrollDir)));
+     var nextTile = Math.floor(nextStepIdx / PER_TILE);
+     if (tileCache.has(nextTile) || anim.waitedTile === nextTile) {
+      anim.elapsed += dt;
+     } else if (anim.wait < 0.45) {
+      anim.wait += dt;
+      if (!tileLoading[nextTile]) loadTile(nextTile, 0);
+     } else {
+      anim.waitedTile = nextTile;
+      anim.wait = 0;
+      anim.elapsed += dt;
+     }
+     var u = Math.min(1, anim.elapsed / anim.dur);
+     var ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) * 0.5;
+     curF = anim.fromF + (anim.toF - anim.fromF) * ease;
+     if (u >= 0.4) setCaption(anim.targetCi);
+     if (u >= 1) {
+      curF = anim.toF;
+      setCaption(anim.targetCi);
+      anim = null;
+      needsDraw = true;
+      pumpLoad();
+     }
     }
-    if (hit.idx === targetIdx) needsDraw = false;
+   } else {
+    var p = Math.min(1, Math.max(0, scrollPos / maxScroll));
+    var targetF = frameFor(p);
+    var diff = targetF - curF;
+
+    if (Math.abs(diff) > 0.02) {
+     scrollDir = diff > 0 ? 1 : -1;
+     curF += diff * (1 - Math.exp(-8.5 * dt));
+     if (Math.abs(targetF - curF) < 0.04) curF = targetF;
+    }
+
+    var ci = Math.min(chapters.length - 1, Math.round(p * (chapters.length - 1)));
+    setCaption(ci);
+    setDot(ci);
+    setHint(p <= 0.02);
+   }
+
+   var desiredIdx = Math.min(TOTAL - 1, Math.max(0, Math.round(curF)));
+   if (desiredIdx !== targetIdx) {
+    targetIdx = desiredIdx;
+    needsDraw = true;
+    pumpLoad();
+   }
+
+   if (needsDraw) {
+    var hit = findNearestFrame(targetIdx);
+    if (hit) {
+     if (hit.idx !== lastDrawnIdx || hit.idx === targetIdx) {
+      touchTile(hit.tile, hit.img);
+      drawFrameFromTile(hit.img, hit.idx);
+      lastDrawnIdx = hit.idx;
+     }
+     if (hit.idx === targetIdx) needsDraw = false;
+    } else {
+     // 目标附近块尚未就绪时确保主动拉取目标定帧块，绝不让画面永久停在首帧
+     var needTile = Math.floor(targetIdx / PER_TILE);
+     if (!tileLoading[needTile]) loadTile(needTile, 0);
+    }
    }
   }
 
+  if (debugOn && (++dbgTick % 10 === 0)) renderDbg();
   requestAnimationFrame(loop);
  }
  requestAnimationFrame(loop);
